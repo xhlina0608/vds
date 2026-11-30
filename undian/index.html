@@ -529,8 +529,10 @@ function render(){
    const w=winners[x.no]||{};
    if(isAdmin){
      const categoryOptions=GROUPS.map(g=>`<option value="${g.id}" ${Number(x.group)===g.id?'selected':''}>${esc(g.name)}</option>`).join('');
-     const actions=`<td data-label="AKSI"><div class="admin-row-actions"><button class="btn admin-save-row" onclick="saveAdminRow(${x.no})">Simpan</button><button class="btn gold" onclick="saveAndShowAudience(${x.no})">Tampilkan ke layar</button></div></td>`;
-     rows+=`<tr data-admin-row="${x.no}"><td data-label="NO."><span class="num">${String(x.no).padStart(3,'0')}</span></td><td data-label="NAMA BARANG"><input class="admin-cell prize-input" data-field="prize" value="${esc(x.prize)}" aria-label="Nama barang nomor ${x.no}"></td><td data-label="KATEGORI"><select class="admin-cell category-input" data-field="group" aria-label="Kategori nomor ${x.no}">${categoryOptions}</select></td><td data-label="NO. KUPON"><input class="admin-cell number-input" data-field="coupon" value="${esc(w.coupon||'')}" inputmode="numeric" placeholder="Kupon"></td><td data-label="NAMA PEMENANG"><input class="admin-cell winner-input" data-field="name" value="${esc(w.name||'')}" placeholder="Nama pemenang"></td><td data-label="NO. HP"><input class="admin-cell number-input" data-field="phone" value="${esc(w.phone||'')}" inputmode="numeric" placeholder="Nomor HP"></td>${actions}</tr>`;
+     const canPrize=canUndian('undianEditPrize'),canGroup=canUndian('undianManageGroups'),canWinner=canUndian('undianEditWinner');
+     const canSave=canPrize||canGroup||canWinner,canPublish=canUndian('undianPublish');
+     const actions=`<td data-label="AKSI"><div class="admin-row-actions">${canSave?`<button class="btn admin-save-row" onclick="saveAdminRow(${x.no})">Simpan</button>`:''}${canPublish?`<button class="btn gold" onclick="saveAndShowAudience(${x.no})">Tampilkan ke layar</button>`:''}${canUndian('undianDeleteWinner')&&(w.name||w.coupon||w.phone)?`<button class="btn danger" onclick="deleteUndianWinner(${x.no})">Hapus pemenang</button>`:''}</div></td>`;
+     rows+=`<tr data-admin-row="${x.no}"><td data-label="NO."><span class="num">${String(x.no).padStart(3,'0')}</span></td><td data-label="NAMA BARANG"><input class="admin-cell prize-input" data-field="prize" value="${esc(x.prize)}" ${canPrize?'':'disabled'} aria-label="Nama barang nomor ${x.no}"></td><td data-label="KATEGORI"><select class="admin-cell category-input" data-field="group" ${canGroup?'':'disabled'} aria-label="Kategori nomor ${x.no}">${categoryOptions}</select></td><td data-label="NO. KUPON"><input class="admin-cell number-input" data-field="coupon" value="${esc(w.coupon||'')}" ${canWinner?'':'disabled'} inputmode="numeric" placeholder="Kupon"></td><td data-label="NAMA PEMENANG"><input class="admin-cell winner-input" data-field="name" value="${esc(w.name||'')}" ${canWinner?'':'disabled'} placeholder="Nama pemenang"></td><td data-label="NO. HP"><input class="admin-cell number-input" data-field="phone" value="${esc(w.phone||'')}" ${canWinner?'':'disabled'} inputmode="numeric" placeholder="Nomor HP"></td>${actions}</tr>`;
    }else{
      rows+=`<tr><td data-label="NO."><span class="num">${String(x.no).padStart(3,'0')}</span></td><td data-label="NAMA BARANG">${esc(x.prize)}</td><td data-label="NO. KUPON">${w.coupon?`<span class="num">${esc(w.coupon)}</span>`:'<span class="empty">Belum diisi</span>'}</td><td data-label="NAMA PEMENANG">${w.name?`<span class="winner">${esc(w.name.toLocaleUpperCase('id-ID'))}</span>`:'<span class="empty">Belum diumumkan</span>'}</td><td data-label="NO. HP">${w.phone?`<span>${esc(maskPhone(w.phone))}</span>`:'<span class="empty">—</span>'}</td></tr>`;
    }
@@ -541,8 +543,14 @@ function render(){
  $('groupCount').textContent=GROUPS.length;
  $('viewLabel').textContent=isAdmin?'Panel Admin Undian 2026 · Edit langsung dalam tabel':'Informasi hasil undian';
  document.querySelectorAll('.adminCol').forEach(e=>e.classList.toggle('hidden',!isAdmin));
- $('adminNotice').classList.toggle('hidden',!isAdmin);$('backupTools').classList.toggle('hidden',!isAdmin);$('categoryManageBar').classList.toggle('active',isAdmin);
- $('adminBtn').classList.toggle('hidden',isAdmin);$('logoutBtn').classList.toggle('hidden',!isAdmin);
+ $('adminNotice').classList.toggle('hidden',!isAdmin);$('backupTools').classList.toggle('hidden',!isAdmin);
+ $('categoryManageBar').classList.toggle('active',canUndian('undianManageGroups'));
+ $('exportBtn').classList.toggle('hidden',!canUndian('undianBackupExport'));
+ document.querySelector('label[for="importFile"]')?.classList.toggle('hidden',!canUndian('undianBackupRestore'));
+ $('printBtn').classList.toggle('hidden',!canUndian('undianPrint'));
+ $('standbyAudienceBtn').classList.toggle('hidden',!canUndian('undianStandby'));
+ $('openAudienceBtn').classList.toggle('hidden',!canUndian('undianView'));
+ $('adminBtn').classList.add('hidden');$('logoutBtn').classList.toggle('hidden',true);
 }
 
 function readAdminRow(no){
@@ -618,13 +626,14 @@ $('search').addEventListener('input',render);$('group').addEventListener('change
 $('adminBtn').classList.add('hidden');$('adminBtn').onclick=e=>{e?.preventDefault?.();};
 $('logoutBtn').onclick=()=>{alert('Keluar dari Undian dengan tombol Logout di website VDS.');};
 window.editWinner=no=>{editingNo=no;let w=winners[no]||{};let p=PRIZES.find(x=>x.no===no);$('editTitle').textContent='Nomor undian '+String(no).padStart(3,'0');$('editPrize').textContent='Edit nama barang, kategori, dan data pemenang';$('prizeNameInput').value=p.prize;$('prizeGroupInput').value=String(p.group);$('couponInput').value=w.coupon||'';$('winnerInput').value=w.name||'';$('phoneInput').value=w.phone||'';$('editModal').classList.remove('hidden')};$('cancelEdit').onclick=()=>$('editModal').classList.add('hidden');$('couponInput').addEventListener('input',()=>digitsOnly($('couponInput')));$('phoneInput').addEventListener('input',()=>digitsOnly($('phoneInput')));$('winnerInput').addEventListener('input',()=>{let el=$('winnerInput'),start=el.selectionStart;el.value=el.value.toLocaleUpperCase('id-ID');try{el.setSelectionRange(start,start)}catch(e){}});$('saveWinner').onclick=()=>{let coupon=$('couponInput').value.trim(),name=$('winnerInput').value.trim().toLocaleUpperCase('id-ID'),phone=$('phoneInput').value.trim();if(!coupon||!/^[0-9]+$/.test(coupon)){alert('Nomor kupon wajib diisi dengan angka saja.');return}if(!name){alert('Nama pemenang harus diisi.');return}if(phone&&!/^[0-9]+$/.test(phone)){alert('Nomor HP hanya boleh berisi angka.');return}const prizeName=$('prizeNameInput').value.trim(),prizeGroup=Number($('prizeGroupInput').value);if(!prizeName){alert('Nama barang wajib diisi.');return}if(!Number.isInteger(prizeGroup)||!GROUPS.some(g=>g.id===prizeGroup)){alert('Pilih kategori hadiah yang valid.');return}const prize=PRIZES.find(x=>x.no===editingNo);prize.prize=prizeName.toLocaleUpperCase('id-ID');prize.group=prizeGroup;persistPrizes();winners[editingNo]={coupon,name,phone};$('editModal').classList.add('hidden');persist()};$('clearWinner').onclick=()=>{if(confirm('Kosongkan data pemenang nomor ini?')){delete winners[editingNo];$('editModal').classList.add('hidden');persist()}};
-$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify({version:3,year:2026,winners,prizes:PRIZES,groups:GROUPS},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-pemenang-undian-2026.json';a.click();URL.revokeObjectURL(a.href)};
-$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!d.winners||typeof d.winners!=='object')throw Error();if(confirm('Pulihkan backup? Data pemenang dan perubahan nama/kategori barang saat ini akan diganti.')){winners=d.winners;if(Array.isArray(d.prizes)){const byNo=new Map(d.prizes.map(x=>[Number(x.no),x]));PRIZES=DEFAULT_PRIZES.map(x=>({...x,...(byNo.get(x.no)||{})}));persistPrizes();}if(Array.isArray(d.groups)&&d.groups.length){GROUPS=d.groups.filter(x=>Number.isInteger(Number(x.id))&&Number(x.id)>0&&String(x.name||'').trim()).map(x=>({id:Number(x.id),name:String(x.name).trim()}));persistGroups();refreshGroupSelects();}persist();alert('Backup berhasil dipulihkan.')}}catch(err){alert('File backup tidak valid.')}e.target.value=''};
+$('exportBtn').onclick=()=>{if(!canUndian('undianBackupExport')){alert('Akses backup belum diberikan.');return;}let blob=new Blob([JSON.stringify({version:3,year:2026,winners,prizes:PRIZES,groups:GROUPS},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-pemenang-undian-2026.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{if(!canUndian('undianBackupRestore')){alert('Akses pemulihan backup belum diberikan.');e.target.value='';return;}let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!d.winners||typeof d.winners!=='object'||!Array.isArray(d.prizes)||!Array.isArray(d.groups))throw Error('Format backup tidak lengkap.');if(confirm('Pulihkan backup ke Supabase? Data hadiah, kelompok, dan pemenang saat ini akan diganti.')){await request(api('rpc/undian_restore_backup'),{method:'POST',body:JSON.stringify({p_groups:d.groups,p_prizes:d.prizes,p_winners:Object.entries(d.winners).map(([no,w])=>({prize_no:Number(no),coupon:String(w?.coupon||''),winner_name:String(w?.name||''),phone:String(w?.phone||'')}))})});noticeVDS('Backup berhasil dipulihkan ke Supabase. Memuat ulang data…',0);await loadCloud();noticeVDS('Backup berhasil dipulihkan ke Supabase.');}}catch(err){alert('Gagal memulihkan backup: '+(err.message||'File backup tidak valid.'));}e.target.value=''};
 
 function renderCategoryManager(){
  $('categoryCountLabel').textContent=GROUPS.length+' kategori tersedia';
  $('categoryList').innerHTML=GROUPS.slice().sort((a,b)=>a.id-b.id).map(g=>`<div class="category-chip"><input class="field category-name-edit" data-group-id="${g.id}" value="${esc(g.name)}" maxlength="60" aria-label="Nama kelompok ID ${g.id}"><button class="btn category-save-btn" type="button" data-save-group="${g.id}">Simpan</button><span class="small">ID ${g.id}</span></div>`).join('');
  $('categoryList').querySelectorAll('[data-save-group]').forEach(btn=>btn.onclick=()=>{
+  if(!canUndian('undianManageGroups'))return;
   const id=Number(btn.dataset.saveGroup),input=$('categoryList').querySelector(`[data-group-id="${id}"]`);
   const name=input?.value.trim();
   if(!name){alert('Nama kelompok tidak boleh kosong.');input?.focus();return;}
@@ -634,9 +643,10 @@ function renderCategoryManager(){
   $('categoryCountLabel').textContent='Nama kelompok berhasil diperbarui.';
  });
 }
-$('manageCategoriesBtn').onclick=()=>{renderCategoryManager();$('categoryModal').classList.remove('hidden');$('newCategoryName').focus()};
+$('manageCategoriesBtn').onclick=()=>{if(!canUndian('undianManageGroups'))return;renderCategoryManager();$('categoryModal').classList.remove('hidden');$('newCategoryName').focus()};
 $('closeCategoryModal').onclick=()=>$('categoryModal').classList.add('hidden');
 $('addCategoryBtn').onclick=()=>{
+ if(!canUndian('undianManageGroups'))return;
  const name=$('newCategoryName').value.trim();
  if(!name){alert('Masukkan nama kategori terlebih dahulu.');$('newCategoryName').focus();return;}
  if(GROUPS.some(g=>g.name.toLocaleLowerCase('id-ID')===name.toLocaleLowerCase('id-ID'))){alert('Nama kategori tersebut sudah ada.');return;}
@@ -645,7 +655,7 @@ $('addCategoryBtn').onclick=()=>{
  $('categoryCountLabel').textContent='Kelompok “'+name+'” berhasil ditambahkan.';
 };
 $('newCategoryName').addEventListener('keydown',e=>{if(e.key==='Enter')$('addCategoryBtn').click()});
-$('printBtn').onclick=()=>{buildPrint();window.print()};
+$('printBtn').onclick=()=>{if(!canUndian('undianPrint')){alert('Akses cetak PDF belum diberikan.');return;}buildPrint();window.print()};
 function buildPrint(){
  const root=$('printRoot');
  const phoneForPrint=v=>{const d=String(v||'').replace(/\D/g,'');if(!d)return '';if(d.length<=8)return d;return d.slice(0,4)+'-XXXX-'+d.slice(8)};
@@ -760,7 +770,10 @@ const SB_URL='https://gmpedvbzmgrpwsgsyszj.supabase.co';
 const SB_KEY='sb_publishable_KGUwbiUBXU69OPMWn2Irgw_RnEc9Lqp';
 const audienceModeNow=new URLSearchParams(location.search).get('mode')==='audience';
 let token=localStorage.getItem('vds_access_token')||sessionStorage.getItem('vds_access_token')||'';
-let userId='',role='',cloudReady=false,cloudBusy=false,cloudClient=null;
+let userId='',role='',undianPermissions={},cloudReady=false,cloudBusy=false,cloudClient=null;
+function canUndian(key){return role==='admin'||undianPermissions[key]===true;}
+function canEditUndian(){return ['undianEditPrize','undianManageGroups','undianEditWinner'].some(canUndian);}
+function canUseUndianPanel(){return ['undianEditPrize','undianManageGroups','undianEditWinner','undianDeleteWinner','undianPublish','undianStandby','undianPrint','undianBackupExport','undianBackupRestore'].some(canUndian);}
 // Snapshot data already present in this browser BEFORE reading Supabase.
 // This prevents an empty cloud response from erasing older local entries.
 const cloneData=value=>JSON.parse(JSON.stringify(value));
@@ -828,9 +841,10 @@ async function authenticateVDS(){
  if(active!==true)throw new Error('Akun VDS ini belum aktif atau belum memiliki role admin/user untuk Undian. Hubungi Admin VDS.');
  const admin=await request(api('rpc/undian_is_admin'),{method:'POST',body:'{}'});
  role=admin===true?'admin':'user';
- // The Undian editing UI is available only to authenticated, active VDS accounts.
- // Database RLS continues to enforce admin-only deletion.
- isAdmin=true;
+ undianPermissions=await request(api('rpc/undian_get_permissions'),{method:'POST',body:'{}'}).catch(()=>({}));
+ if(role!=='admin'&&undianPermissions.undianView!==true)throw new Error('Akses untuk melihat daftar Undian belum diberikan. Hubungi Admin VDS.');
+ // Admin has full access. User controls are shown only for granted permissions.
+ isAdmin=role==='admin'||canUseUndianPanel();
  unlockAdmin();
 }
 
@@ -914,27 +928,25 @@ function applyPublication(payload){
 }
 async function saveRowCloud(no,d){
  const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)throw new Error('Data hadiah tidak ditemukan.');
- // Save prize fields and winner fields as the exact values currently in the form.
- await request(api('undian_prizes','on_conflict=no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({no:Number(no),group_id:Number(d.group),prize:String(d.prize||'').trim()})});
- prize.prize=String(d.prize||'').trim();prize.group=Number(d.group);
- const w={coupon:String(d.coupon||'').trim(),name:String(d.name||'').trim(),phone:String(d.phone||'').trim()};
- if(w.coupon||w.name||w.phone){
-  await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:Number(no),coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:new Date().toISOString()})});
-  winners[no]=w;
- }else{
-  // Clearing all winner fields and pressing Simpan is an explicit delete.
-  await request(api('undian_winners','prize_no=eq.'+encodeURIComponent(no)),{method:'DELETE',headers:{Prefer:'return=minimal'}});
-  delete winners[no];
+ const canPrize=canUndian('undianEditPrize'),canGroup=canUndian('undianManageGroups'),canWinner=canUndian('undianEditWinner');
+ if(canPrize||canGroup){
+  const patch={};if(canPrize){patch.prize=String(d.prize||'').trim();await request(api('rpc/undian_update_prize_name'),{method:'POST',body:JSON.stringify({p_no:Number(no),p_prize:patch.prize})});prize.prize=patch.prize;}if(canGroup){patch.group_id=Number(d.group);await request(api('rpc/undian_update_prize_group'),{method:'POST',body:JSON.stringify({p_no:Number(no),p_group_id:patch.group_id})});prize.group=patch.group_id;}
  }
- localStorage.setItem(STORE_KEY,JSON.stringify(winners));
- localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));
- render();
+ if(canWinner){
+  const w={coupon:String(d.coupon||'').trim(),name:String(d.name||'').trim(),phone:String(d.phone||'').trim()};
+  if(w.coupon||w.name||w.phone){await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:Number(no),coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:new Date().toISOString()})});winners[no]=w;}
+  else if(winners[no]){if(!canUndian('undianDeleteWinner'))throw new Error('Akses menghapus data pemenang belum diberikan oleh Admin.');await request(api('undian_winners','prize_no=eq.'+encodeURIComponent(no)),{method:'DELETE',headers:{Prefer:'return=minimal'}});delete winners[no];}
+ }
+ localStorage.setItem(STORE_KEY,JSON.stringify(winners));localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));render();
 }
+
 async function deleteRowCloud(no){
+ if(!canUndian('undianDeleteWinner'))throw new Error('Akses hapus pemenang belum diberikan.');
  await request(api('undian_winners','prize_no=eq.'+encodeURIComponent(no)),{method:'DELETE',headers:{Prefer:'return=minimal'}});
  delete winners[no];localStorage.setItem(STORE_KEY,JSON.stringify(winners));render();
 }
 window.saveAdminRow=async no=>{
+ if(!canUndian('undianEditPrize')&&!canUndian('undianManageGroups')&&!canUndian('undianEditWinner')){noticeVDS('Akses menyimpan perubahan belum diberikan.');return;}
  try{
   const d=readAdminRow(no);if(!d)return;
   const err=validateAdminData(d,no);if(err){alert(err);return;}
@@ -943,6 +955,7 @@ window.saveAdminRow=async no=>{
  }catch(e){noticeVDS('Gagal menyimpan: '+e.message);}
 };
 window.saveAndShowAudience=async no=>{
+ if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
  try{
   const d=readAdminRow(no);if(!d)return;
   const err=validateAdminData(d,no);if(err){alert(err);return;}
@@ -968,8 +981,9 @@ window.saveAndShowAudience=async no=>{
   await publish(payload);
  }catch(e){noticeVDS('Gagal menampilkan hasil: '+e.message);}
 };
-window.deleteUndianWinner=async no=>{try{await deleteRowCloud(no);noticeVDS('Data pemenang berhasil dihapus.');}catch(e){noticeVDS('Gagal menghapus data: '+e.message);}};
+window.deleteUndianWinner=async no=>{if(!canUndian('undianDeleteWinner')){noticeVDS('Akses hapus pemenang belum diberikan.');return;}try{await deleteRowCloud(no);noticeVDS('Data pemenang berhasil dihapus.');}catch(e){noticeVDS('Gagal menghapus data: '+e.message);}};
 window.publishAudience=async()=>{
+ if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
  try{
   const current=PRIZES.map(p=>({no:p.no,...(winners[p.no]||{})})).filter(x=>String(x.name||'').trim());
   const old=JSON.parse(localStorage.getItem(AUDIENCE_STATE_KEY)||'{}');
@@ -986,10 +1000,11 @@ async function publish(payload){
  noticeVDS(payload.mode==='standby'?'Layar penonton berhasil diatur ke mode standby.':'Hasil undian berhasil ditampilkan ke layar penonton.',3200);
 }
 window.openAudienceStandby=async()=>{
+ if(!canUndian('undianStandby')){noticeVDS('Akses mode standby belum diberikan.');return;}
  try{await publish({mode:'standby',prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:{}});const url=new URL(location.href);url.searchParams.set('mode','audience');window.open(url.toString(),'undianAudienceScreen');}
  catch(e){noticeVDS('Gagal mengaktifkan standby: '+e.message);}
 };
-window.openAudienceScreen=()=>{const url=new URL(location.href);url.searchParams.set('mode','audience');let win=window.open('','undianAudienceScreen');if(!win){alert('Izinkan pop-up untuk membuka layar penonton.');return;}try{if(!win.location.href||win.location.href==='about:blank')win.location.replace(url.toString());else win.focus();}catch(_){win.focus();}};
+window.openAudienceScreen=()=>{if(!canUndian('undianView'))return;const url=new URL(location.href);url.searchParams.set('mode','audience');let win=window.open('','undianAudienceScreen');if(!win){alert('Izinkan pop-up untuk membuka layar penonton.');return;}try{if(!win.location.href||win.location.href==='about:blank')win.location.replace(url.toString());else win.focus();}catch(_){win.focus();}};
 // Disable the old local PIN modal. Only the VDS portal can authorize admin access.
 $('adminBtn')?.classList.add('hidden');
 $('adminBtn')?.addEventListener('click',e=>{e.preventDefault();});

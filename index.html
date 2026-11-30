@@ -1670,6 +1670,7 @@ function isAdmin(){const roles=[currentRole,currentProfile?.role,currentProfile?
 const permissionCatalog=[
  {key:'siteBidding',label:'Akses Website Bidding'},
  {key:'siteDana',label:'Akses Website Dana Paramita'},
+ {key:'siteUndian',label:'Akses Website Undian 2026'},
  {key:'transactions',label:'Live Bidding'},
  {key:'prices',label:'Daftar Harga & Item (lihat, tambah, edit, hapus)'},
  {key:'invoice',label:'Nota / Invoice (lihat dan print)'},
@@ -1677,7 +1678,17 @@ const permissionCatalog=[
  {key:'details',label:'Rincian Dana'},
  {key:'cashEdit',label:'Edit nominal uang cash manual'},
  {key:'exportExcel',label:'Export Excel'},
- {key:'exportPDF',label:'Export PDF'}
+ {key:'exportPDF',label:'Export PDF'},
+ {key:'undianView',label:'Undian — Lihat daftar hadiah & pemenang'},
+ {key:'undianEditPrize',label:'Undian — Edit nama barang / hadiah'},
+ {key:'undianManageGroups',label:'Undian — Kelola kelompok hadiah'},
+ {key:'undianEditWinner',label:'Undian — Input / edit kupon, nama pemenang & nomor HP'},
+ {key:'undianDeleteWinner',label:'Undian — Hapus data pemenang'},
+ {key:'undianPublish',label:'Undian — Tampilkan / publikasikan hasil ke layar penonton'},
+ {key:'undianStandby',label:'Undian — Atur layar penonton ke mode standby'},
+ {key:'undianPrint',label:'Undian — Export PDF / cetak'},
+ {key:'undianBackupExport',label:'Undian — Unduh backup data'},
+ {key:'undianBackupRestore',label:'Undian — Pulihkan backup data'}
 ];
 function normalizePermissions(input){
  const source=input&&typeof input==='object'&&!Array.isArray(input)?input:{};
@@ -1697,7 +1708,7 @@ function hasPermission(key){
  if(isAdmin())return true;
  const permissions=normalizePermissions(currentProfile?.permissions);
  if(key==='siteSponsor')return permissions.siteSponsor===true;
- if(key!=='siteBidding'&&key!=='siteDana'){const siteKey=currentSite==='dana'?'siteDana':'siteBidding';if(permissions[siteKey]===true)return true;}
+ if(key!=='siteBidding'&&key!=='siteDana'&&key!=='siteUndian'){const siteKey=currentSite==='dana'?'siteDana':'siteBidding';if(permissions[siteKey]===true)return true;}
  return permissions[key]===true;
 }
 function requirePermission(key){
@@ -2969,12 +2980,13 @@ async function login(){
     alert('Password berhasil diganti.');
   }
   if(!isAdmin()){
-   const canBidding=hasPermission('siteBidding'),canDana=hasPermission('siteDana');
-   if(canBidding!==canDana){await openSite(canBidding?'bidding':'dana');return;}
-   if(!canBidding&&!canDana){document.getElementById('sitePortal').style.display='grid';document.getElementById('portalGreeting').textContent='Login sebagai '+currentUser;document.getElementById('portalError').textContent='Akun ini belum diberi akses website. Hubungi Admin.';const bs=document.querySelectorAll('#sitePortal .loginbox>div button');bs.forEach(b=>b.style.display='none');setRoleUI();return;}
+   const canBidding=hasPermission('siteBidding'),canDana=hasPermission('siteDana'),canUndian=hasPermission('siteUndian');
+   const allowedSites=[canBidding,canDana,canUndian].filter(Boolean).length;
+   if(allowedSites===1){if(canUndian){await openUndianVDS();return;}await openSite(canBidding?'bidding':'dana');return;}
+   if(!allowedSites){document.getElementById('sitePortal').style.display='grid';document.getElementById('portalGreeting').textContent='Login sebagai '+currentUser;document.getElementById('portalError').textContent='Akun ini belum diberi akses website. Hubungi Admin.';const bs=document.querySelectorAll('#sitePortal .loginbox>div button');bs.forEach(b=>b.style.display='none');setRoleUI();return;}
   }
   document.getElementById('sitePortal').style.display='grid';document.getElementById('portalGreeting').textContent='Login sebagai '+currentUser+' — pilih website yang ingin dibuka.';
-  const bs=document.querySelectorAll('#sitePortal .loginbox>div button');if(bs[0])bs[0].style.display=(!isAdmin()&&!hasPermission('siteBidding'))?'none':'';if(bs[1])bs[1].style.display=(!isAdmin()&&!hasPermission('siteDana'))?'none':'';
+  const bs=document.querySelectorAll('#sitePortal .loginbox>div button');if(bs[0])bs[0].style.display=(!isAdmin()&&!hasPermission('siteBidding'))?'none':'';if(bs[1])bs[1].style.display=(!isAdmin()&&!hasPermission('siteDana'))?'none':'';if(bs[2])bs[2].style.display=(!isAdmin()&&!hasPermission('siteUndian'))?'none':'';
   document.getElementById('portalError').textContent='';setRoleUI();
  }catch(e){vdsAccessToken='';sessionStorage.removeItem('vds_access_token');currentProfile=null;currentUser='';currentRole='';document.getElementById('login').style.display='grid';err.textContent=e.message||'Login gagal. Periksa koneksi dan konfigurasi Supabase.';err.style.display='block';}
  finally{if(btn){btn.disabled=false;btn.textContent='MASUK';}}
@@ -3030,8 +3042,8 @@ async function openSite(site, inNewTab=false){
 }
 async function openUndianVDS(){
  if(!vdsAccessToken){alert('Sesi VDS tidak ditemukan. Silakan login kembali.');return;}
- // Undian ditempatkan pada origin/path yang sama agar sesi Supabase VDS
- // dapat dipakai tanpa mengirim token melalui URL atau menambah login.
+ if(!isAdmin()&&!hasPermission('siteUndian')){alert('Akses Website Undian belum diberikan oleh Admin.');return;}
+ // Sesi VDS tetap digunakan; tidak ada login kedua dan token tidak dikirim lewat URL.
  window.open(new URL('./undian/',window.location.href).href,'_blank','noopener');
 }
 async function backToPortal(){
