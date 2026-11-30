@@ -852,9 +852,15 @@ window.saveAndShowAudience=async no=>{
  try{
   const d=readAdminRow(no);if(!d)return;
   const err=validateAdminData(d,no);if(err){alert(err);return;}
-  await saveRowCloud(no,d);
-  const prize=PRIZES.find(x=>x.no===no),key=String(prize.prize||'').trim();
+  // Baris kosong bukan perintah menghapus atau menyimpan data.
+  // Jika baris ini berisi input pemenang, simpan dulu; jika kosong,
+  // lanjutkan memakai pemenang yang sudah tersimpan untuk hadiah yang sama.
+  const hasWinnerInput=Boolean(String(d.name||'').trim()||String(d.coupon||'').trim()||String(d.phone||'').trim());
+  if(hasWinnerInput)await saveRowCloud(no,d);
+  const prize=PRIZES.find(x=>x.no===no);if(!prize)throw new Error('Data hadiah tidak ditemukan.');
+  const key=String(prize.prize||'').trim();
   const current=PRIZES.filter(p=>String(p.prize||'').trim()===key).sort((a,b)=>a.no-b.no).map(p=>({no:p.no,...(winners[p.no]||{})})).filter(x=>String(x.name||'').trim());
+  if(!current.length)throw new Error('Belum ada nama pemenang tersimpan untuk hadiah ini. Isi nama pemenang, tekan Simpan, lalu tampilkan ke layar.');
   const old=getAudienceState(),oldMap=old.publishedWinnersByPrize||{},prev=oldMap[key]||{};
   const revealNos=current.filter(x=>!prev[String(x.no)]||prev[String(x.no)].name!==x.name||prev[String(x.no)].coupon!==x.coupon).map(x=>x.no);
   const published={};current.forEach(x=>published[String(x.no)]={name:x.name,coupon:x.coupon});
