@@ -1412,8 +1412,6 @@ html,body{height:100%;overflow:hidden!important}
 const VDS_API_URL='https://gmpedvbzmgrpwsgsyszj.supabase.co/functions/v1/vds-api';
 const VDS_PUBLISHABLE_KEY='sb_publishable_KGUwbiUBXU69OPMWn2Irgw_RnEc9Lqp';
 let vdsAccessToken=localStorage.getItem('vds_access_token')||sessionStorage.getItem('vds_access_token')||''; let vdsRefreshToken=localStorage.getItem('vds_refresh_token')||''; let vdsTokenExpiresAt=Number(localStorage.getItem('vds_token_expires_at')||0); let vdsRefreshPromise=null;
-// Keep the VDS tab in sync when the Undian tab refreshes the shared Supabase session.
-window.addEventListener('storage',e=>{if(e.key==='vds_access_token'&&e.newValue)vdsAccessToken=e.newValue;if(e.key==='vds_refresh_token'&&e.newValue)vdsRefreshToken=e.newValue;if(e.key==='vds_token_expires_at'&&e.newValue)vdsTokenExpiresAt=Number(e.newValue)||0;});
 let vdsSaveTimer=null, vdsSaving=false, vdsSaveAgain=false, vdsCloudLoaded={bidding:false,dana:false};
 // Low-egress live sync: receive only compact transaction events, not full app_state snapshots.
 let vdsRealtimeClient=null, vdsRealtimeChannel=null, vdsRealtimeSite='', vdsRealtimeGeneration=0;
