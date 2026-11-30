@@ -1,0 +1,10 @@
+UPDATE UNDIAN 2026 - ANIMASI JUDUL STATIS & AUTO-PUBLISH
+
+Perubahan:
+1. Nama barang/judul hadiah pada layar penonton tidak dianimasikan.
+2. Animasi hanya berlaku pada nama pemenang dan nomor kupon yang baru berubah.
+3. Tombol Simpan pada baris pemenang sekarang menyimpan baris tersebut ke Supabase dan langsung menerbitkan hasil terbaru ke layar penonton. Tidak perlu klik Tampilkan ke layar untuk kedua kalinya.
+4. Penyimpanan menggunakan upsert satu baris pemenang dan satu baris hadiah, lalu satu publikasi. Tidak melakukan polling tambahan atau mengubah SQL/RLS.
+5. Tombol Tampilkan ke layar tetap tersedia untuk membuka layar penonton secara langsung.
+
+Upload isi ZIP ke root repository seperti sebelumnya. Tidak perlu menjalankan SQL.

@@ -302,6 +302,9 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
   .audience-row .aud-name,
   .audience-row .aud-coupon,.audience-row .aud-name { animation:none !important; opacity:1; }
 }
+
+/* Nama barang/judul hadiah selalu statis; animasi hanya untuk teks pemenang dan kupon baru. */
+.audience-prize-banner { animation:none !important; opacity:1 !important; transform:none !important; filter:none !important; }
 </style><!-- V74: restored original canvas background from V62 --></head><body>
 <header class="hero"><div class="eyebrow">VIHARA DHARMA SHANTI</div><h1>Hasil Undian Sumbangan Berhadiah</h1><p>Tanjung Batu Kundur · Tahun 2026</p></header>
 <main class="wrap"><section class="panel">
@@ -392,36 +395,51 @@ function validateAdminData(d,no){
  if(d.phone&&!/^\d+$/.test(d.phone))return `Nomor HP nomor ${no} hanya boleh angka.`;
  return '';
 }
-window.saveAdminRow=no=>{
- const d=readAdminRow(no);if(!d)return;
- const err=validateAdminData(d,no)||validateDescendingWinnerOrder(no,d);if(err){alert(err);return;}
- const prize=PRIZES.find(x=>x.no===no);prize.prize=d.prize;prize.group=d.group;persistPrizes();
- if(d.coupon||d.name||d.phone)winners[no]={coupon:d.coupon,name:d.name,phone:d.phone};else delete winners[no];
- localStorage.setItem(STORE_KEY,JSON.stringify(winners));render();
-};
-window.saveAndShowAudience=no=>{
+async function saveAndPublishAdminRow(no,openScreen){
  const d=readAdminRow(no);if(!d)return;
  const err=validateAdminData(d,no)||validateDescendingWinnerOrder(no,d);if(err){alert(err);return;}
  const prize=PRIZES.find(x=>x.no===no);if(!prize)return;
- const winnersBefore={...winners};
- prize.prize=d.prize;prize.group=d.group;persistPrizes();
- if(d.coupon||d.name||d.phone)winners[no]={coupon:d.coupon,name:d.name,phone:d.phone};else delete winners[no];
- localStorage.setItem(STORE_KEY,JSON.stringify(winners));render();
- const prizeKey=String(prize.prize||'').trim();
- const matching=PRIZES.filter(p=>String(p.prize||'').trim()===prizeKey).length;
- const current=PRIZES.filter(p=>String(p.prize||'').trim()===prizeKey).sort((a,b)=>a.no-b.no).map(p=>({no:p.no,...(winners[p.no]||{})})).filter(x=>String(x.name||'').trim());
- const priorState=getAudienceState();
- const priorByPrize=priorState.publishedWinnersByPrize||{};
- const previous=priorByPrize[prizeKey]||(String(priorState.prize||'').trim()===prizeKey?Object.fromEntries(PRIZES.filter(p=>String(p.prize||'').trim()===prizeKey).map(p=>[String(p.no),winnersBefore[p.no]]).filter(([,w])=>w&&String(w.name||'').trim()).map(([k,w])=>[k,{name:String(w.name||''),coupon:String(w.coupon||'')}])):{});
- const revealNos=current.filter(x=>!previous[String(x.no)]||previous[String(x.no)].name!==String(x.name||'')||previous[String(x.no)].coupon!==String(x.coupon||'')).map(x=>x.no);
- const published={};current.forEach(x=>{published[String(x.no)]={name:String(x.name||''),coupon:String(x.coupon||'')}});
- const publishedWinnersByPrize={...priorByPrize,[prizeKey]:published};
- const count=current.length;
- const page=count?Math.min(Math.floor((count-1)/10),Math.max(0,Math.ceil(matching/10)-1)):0;
- setAudienceState({prize:prize.prize,page,mode:'results',revealNos,publishedWinnersByPrize});
- const url=new URL(location.href);url.searchParams.set('mode','audience');
- window.open(url.toString(),'undianAudienceScreen');
-};
+ const oldPrize={...prize},oldWinner=winners[no]?{...winners[no]}:null;
+ const oldPublished=getAudienceState();
+ prize.prize=d.prize;prize.group=d.group;
+ winners[no]={coupon:d.coupon,name:d.name,phone:d.phone};
+ localStorage.setItem(STORE_KEY,JSON.stringify(winners));
+ localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));
+ try{
+   // Simpan hanya baris yang berubah agar request Supabase tetap ringan.
+   if(typeof window.persistSingleUndianPrize==='function') await window.persistSingleUndianPrize(prize);
+   if(typeof window.persistSingleUndianWinner==='function') await window.persistSingleUndianWinner(no,winners[no]);
+   else if(typeof window.persist==='function') await window.persist();
+
+   // Setiap klik Simpan langsung menerbitkan hasil terbaru. Tidak perlu klik kedua.
+   const prizeKey=String(prize.prize||'').trim();
+   const matching=PRIZES.filter(p=>String(p.prize||'').trim()===prizeKey).length;
+   const current=PRIZES.filter(p=>String(p.prize||'').trim()===prizeKey).sort((a,b)=>a.no-b.no).map(p=>({no:p.no,...(winners[p.no]||{})})).filter(x=>String(x.name||'').trim());
+   const priorByPrize=oldPublished.publishedWinnersByPrize||{};
+   const previous=priorByPrize[prizeKey]||(String(oldPublished.prize||'').trim()===prizeKey?Object.fromEntries(PRIZES.filter(p=>String(p.prize||'').trim()===prizeKey).map(p=>[String(p.no),no===p.no?oldWinner:winners[p.no]]).filter(([,w])=>w&&String(w.name||'').trim()).map(([k,w])=>[k,{name:String(w.name||''),coupon:String(w.coupon||'')}])):{});
+   const revealNos=current.filter(x=>!previous[String(x.no)]||previous[String(x.no)].name!==String(x.name||'')||previous[String(x.no)].coupon!==String(x.coupon||'')).map(x=>x.no);
+   const published={};current.forEach(x=>{published[String(x.no)]={name:String(x.name||''),coupon:String(x.coupon||'')}});
+   const publishedWinnersByPrize={...priorByPrize,[prizeKey]:published};
+   const count=current.length;
+   const page=count?Math.min(Math.floor((count-1)/10),Math.max(0,Math.ceil(matching/10)-1)):0;
+   await setAudienceState({prize:prize.prize,page,mode:'results',revealNos,publishedWinnersByPrize});
+   render();
+   if(openScreen){
+     const url=new URL(location.href);url.searchParams.set('mode','audience');
+     const win=window.open(url.toString(),'undianAudienceScreen');
+     if(!win)alert('Hasil sudah disimpan dan diterbitkan. Izinkan pop-up untuk membuka layar penonton.');
+   }
+ }catch(e){
+   // Pertahankan isian di layar admin agar mudah dicoba simpan ulang, jangan hilang diam-diam.
+   prize.prize=oldPrize.prize;prize.group=oldPrize.group;
+   if(oldWinner)winners[no]=oldWinner;else delete winners[no];
+   localStorage.setItem(STORE_KEY,JSON.stringify(winners));
+   localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));
+   alert('Gagal menyimpan/menerbitkan pemenang: '+(e?.message||e));
+ }
+}
+window.saveAdminRow=no=>saveAndPublishAdminRow(no,false);
+window.saveAndShowAudience=no=>saveAndPublishAdminRow(no,true);
 window.openAudienceStandby=()=>{
  setAudienceState({mode:'standby'});
  const url=new URL(location.href);url.searchParams.set('mode','audience');
@@ -624,8 +642,19 @@ if(audienceMode){renderAudience();document.title='Pengumuman Pemenang | Vihara D
    const gr=GROUPS.map(x=>({id:x.id,name:x.name}));
    const {error:ge}=await client.from('undian_prize_groups').upsert(gr,{onConflict:'id'});if(ge)throw ge;
  }
+ window.persistSingleUndianWinner=async function(no,w){
+   if(!bridgeReady)throw new Error('Sesi VDS belum aktif.');
+   const row={prize_no:Number(no),coupon:String(w.coupon||''),winner_name:String(w.name||''),phone:String(w.phone||'')};
+   const {error}=await client.from('undian_winners').upsert(row,{onConflict:'prize_no'});
+   if(error)throw error;
+ };
+ window.persistSingleUndianPrize=async function(p){
+   if(!bridgeReady)throw new Error('Sesi VDS belum aktif.');
+   const {error}=await client.from('undian_prizes').upsert({no:Number(p.no),group_id:Number(p.group),prize:String(p.prize||'')},{onConflict:'no'});
+   if(error)throw error;
+ };
  const originalPersist=window.persist;
- window.persist=async function(){localStorage.setItem(STORE_KEY,JSON.stringify(winners));render();try{await saveWinners()}catch(e){alert('Gagal menyimpan pemenang ke Supabase: '+e.message)}};
+ window.persist=async function(){localStorage.setItem(STORE_KEY,JSON.stringify(winners));render();try{await saveWinners()}catch(e){alert('Gagal menyimpan pemenang ke Supabase: '+e.message);throw e}};
  const originalPrize=window.persistPrizes;
  window.persistPrizes=function(){localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));savePrizeData().catch(e=>alert('Gagal menyimpan hadiah: '+e.message));};
  const originalGroups=window.persistGroups;
