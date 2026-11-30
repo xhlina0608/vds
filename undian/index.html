@@ -329,7 +329,7 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
   }
   /* Judul ucapan mobile: satu elemen HTML, diposisikan di ruang kosong di bawah ornamen. */
   #audienceScreen .audience-mobile-congrats{
-    display:flex!important;position:absolute!important;z-index:5!important;left:7%!important;right:7%!important;top:24%!important;height:6.5%!important;
+    display:flex!important;position:absolute!important;z-index:5!important;left:7%!important;right:7%!important;top:26%!important;height:5.5%!important;
     align-items:center!important;justify-content:center!important;text-align:center!important;
     color:#fff8e9!important;font-family:Georgia,'Times New Roman',serif!important;font-style:italic!important;font-weight:800!important;
     font-size:clamp(20px,5.1vw,30px)!important;line-height:1.08!important;letter-spacing:0!important;
@@ -337,7 +337,7 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
     white-space:normal!important;overflow:visible!important;pointer-events:none!important;
   }
   #audienceScreen .audience-prize-title{display:none!important}
-  #audienceScreen #audienceEntries{left:4%!important;right:4%!important;top:29%!important;height:54%!important;display:flex!important;flex-direction:column!important;gap:2%!important;transform:none!important}
+  #audienceScreen #audienceEntries{left:4%!important;right:4%!important;top:33%!important;height:51%!important;display:flex!important;flex-direction:column!important;gap:2%!important;transform:none!important}
   #audienceScreen .audience-prize-banner{flex:0 0 auto!important;width:100%!important;max-width:100%!important;padding:1.5% 2%!important;
     font-size:clamp(17px,4.6vw,27px)!important;line-height:1.12!important;animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
   #audienceScreen .audience-tables{flex:1 1 auto!important;min-height:0!important;width:100%!important;display:flex!important;flex-direction:column!important;gap:2%!important}
@@ -364,13 +364,17 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
 <div class="tablebox" id="tablebox"><table><thead id="tableHead"><tr><th>NO.</th><th>NAMA BARANG</th><th>NOMOR KUPON</th><th>NAMA PEMENANG</th><th>NO. HP</th><th class="adminCol hidden">STATUS / AKSI</th></tr></thead><tbody id="tbody"></tbody></table></div>
 
 </section><div class="footer">Data hadiah bersumber dari sheet FINAL · DATA UNDIAN 2026.xlsx<br>Vihara Dharma Shanti – Tanjung Batu Kundur</div></main>
-<div class="modalback hidden" id="loginModal"><div class="modal"><h2>Login Admin Undian</h2><p>Masuk menggunakan username dan password akun VDS.</p><label class="small" for="undianLoginUser">Username VDS</label><input id="undianLoginUser" class="field" type="text" autocomplete="username" placeholder="Masukkan username"><label class="small" for="undianLoginPass">Password</label><input id="undianLoginPass" class="field" type="password" autocomplete="current-password" placeholder="Masukkan password"><div class="small" id="undianLoginError" role="alert"></div><div class="modal-actions"><button class="btn light" id="cancelLogin" type="button">Batal</button><button class="btn" id="doLogin" type="button">Masuk</button></div></div></div>
 <div class="modalback hidden" id="editModal"><div class="modal"><h2 id="editTitle">Input Pemenang</h2><p id="editPrize"></p><div class="prize-edit-grid"><div><label class="small" for="prizeNameInput">Nama barang</label><input id="prizeNameInput" class="field" type="text" autocomplete="off" placeholder="Nama barang"></div><div><label class="small" for="prizeGroupInput">Kategori</label><select id="prizeGroupInput" class="field"></select></div></div><label class="small">Nomor kupon (angka saja)</label><input id="couponInput" class="field" type="text" inputmode="numeric" autocomplete="off" placeholder="Masukkan nomor kupon"><label class="small">Nama pemenang (otomatis HURUF KAPITAL)</label><input id="winnerInput" class="field" type="text" autocomplete="name" placeholder="Nama lengkap pemenang"><label class="small">Nomor HP (angka saja, opsional)</label><input id="phoneInput" class="field" type="text" inputmode="numeric" autocomplete="tel" placeholder="Contoh: 081122223333"><div class="modal-actions"><button class="btn danger" id="clearWinner">Kosongkan</button><button class="btn light" id="cancelEdit">Batal</button><button class="btn" id="saveWinner">Simpan</button></div></div></div>
 
 <div class="modalback hidden" id="categoryModal"><div class="modal"><h2>Kelola Nama Kelompok Hadiah</h2><p>Ubah nama kelompok yang sudah ada atau tambahkan kelompok hadiah baru. Perubahan nama akan berlaku pada semua hadiah dalam kelompok tersebut.</p><div class="category-add-row"><input id="newCategoryName" class="field" type="text" maxlength="60" placeholder="Nama kelompok baru"><button class="btn gold" id="addCategoryBtn" type="button">Tambah kategori</button></div><div class="small" id="categoryCountLabel"></div><div class="category-modal-list" id="categoryList"></div><div class="modal-actions"><button class="btn light" id="closeCategoryModal" type="button">Tutup</button></div></div></div>
 <div id="printRoot" aria-hidden="true"></div>
 <div id="audienceScreen" aria-label="Layar pengumuman pemenang"><div class="audience-canvas"><div class="audience-mobile-congrats" aria-hidden="true" style="display:none">Selamat kepada Pemenang</div><div class="audience-prize-title" id="audiencePrizeTitle">NAMA HADIAH</div><div id="audienceEntries"></div><div class="audience-status" id="audienceStatus"></div></div></div>
 <script>
+// Pengumuman penonton: data dibaca dari data admin yang sama di localStorage.
+const AUDIENCE_STATE_KEY='undian_vihara_2026_audience_state_v1';
+const audienceMode=new URLSearchParams(location.search).get('mode')==='audience';
+if(audienceMode)document.body.classList.add('audience-mode');
+
 const DEFAULT_PRIZES=[{"no":1,"group":1,"prize":"1 UNIT MOBIL HONDA BRIO"},{"no":2,"group":2,"prize":"1 UNIT MOBIL DAIHATSU AYLA"},{"no":3,"group":2,"prize":"1 UNIT HONDA SCOOPY"},{"no":4,"group":3,"prize":"1 UNIT HONDA GENEO"},{"no":5,"group":3,"prize":"1 UNIT HONDA BEAT"},{"no":6,"group":3,"prize":"1 UNIT HONDA BEAT"},{"no":7,"group":4,"prize":"1 UNIT TV 55\" LED"},{"no":8,"group":4,"prize":"1 UNIT ASUS VIVOBOOK"},{"no":9,"group":4,"prize":"1 UNIT ASUS VIVOBOOK"},{"no":10,"group":5,"prize":"1 UNIT ASUS VIVOBOOK"},{"no":11,"group":5,"prize":"1 UNIT VIVO SERI Y"},{"no":12,"group":5,"prize":"1 UNIT VIVO SERI Y"},{"no":13,"group":5,"prize":"1 UNIT VIVO SERI Y"},{"no":14,"group":6,"prize":"1 UNIT OPPO SERI A"},{"no":15,"group":6,"prize":"1 UNIT OPPO SERI A"},{"no":16,"group":6,"prize":"1 UNIT OPPO SERI A"},{"no":17,"group":6,"prize":"1 UNIT VIVO SERI Y"},{"no":18,"group":6,"prize":"1 UNIT VIVO SERI Y"},{"no":19,"group":7,"prize":"1 UNIT OPPO SERI A"},{"no":20,"group":7,"prize":"1 UNIT OPPO SERI A"},{"no":21,"group":7,"prize":"1 UNIT SMART WATCH"},{"no":22,"group":7,"prize":"1 UNIT SMART WATCH"},{"no":23,"group":7,"prize":"1 UNIT SMART WATCH"},{"no":24,"group":7,"prize":"1 UNIT SMART WATCH"},{"no":25,"group":7,"prize":"1 UNIT SMART WATCH"},{"no":26,"group":7,"prize":"1 UNIT SMART WATCH"},{"no":27,"group":7,"prize":"1 UNIT SMART WATCH"},{"no":28,"group":7,"prize":"1 UNIT SMART WATCH"},{"no":29,"group":8,"prize":"1 UNIT SMART WATCH"},{"no":30,"group":8,"prize":"1 UNIT SMART WATCH"},{"no":31,"group":8,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":32,"group":8,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":33,"group":8,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":34,"group":8,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":35,"group":9,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":36,"group":9,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":37,"group":9,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":38,"group":9,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":39,"group":9,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":40,"group":9,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":41,"group":10,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":42,"group":10,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":43,"group":10,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":44,"group":10,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":45,"group":10,"prize":"1 UNIT IONA TERMOS 5 LITER"},{"no":46,"group":10,"prize":"1 UNIT BLENDER"},{"no":47,"group":11,"prize":"1 UNIT BLENDER"},{"no":48,"group":11,"prize":"1 UNIT BLENDER"},{"no":49,"group":11,"prize":"1 UNIT BLENDER"},{"no":50,"group":11,"prize":"1 UNIT BLENDER"},{"no":51,"group":12,"prize":"1 UNIT BLENDER"},{"no":52,"group":12,"prize":"1 UNIT BLENDER"},{"no":53,"group":12,"prize":"1 UNIT BLENDER"},{"no":54,"group":12,"prize":"1 UNIT BLENDER"},{"no":55,"group":12,"prize":"1 UNIT BLENDER"},{"no":56,"group":12,"prize":"1 UNIT BLENDER"},{"no":57,"group":12,"prize":"1 UNIT BLENDER"},{"no":58,"group":12,"prize":"1 UNIT BLENDER"},{"no":59,"group":12,"prize":"1 UNIT BLENDER"},{"no":60,"group":12,"prize":"1 UNIT BLENDER"},{"no":61,"group":12,"prize":"1 UNIT BLENDER"},{"no":62,"group":12,"prize":"1 UNIT BLENDER"},{"no":63,"group":12,"prize":"1 UNIT BLENDER"},{"no":64,"group":12,"prize":"1 UNIT BLENDER"},{"no":65,"group":12,"prize":"1 UNIT BLENDER"},{"no":66,"group":13,"prize":"1 UNIT BLENDER"},{"no":67,"group":13,"prize":"1 UNIT BLENDER"},{"no":68,"group":13,"prize":"1 UNIT BLENDER"},{"no":69,"group":13,"prize":"1 UNIT BLENDER"},{"no":70,"group":13,"prize":"1 UNIT BLENDER"},{"no":71,"group":13,"prize":"1 UNIT MAGIC COM"},{"no":72,"group":13,"prize":"1 UNIT MAGIC COM"},{"no":73,"group":13,"prize":"1 UNIT MAGIC COM"},{"no":74,"group":13,"prize":"1 UNIT MAGIC COM"},{"no":75,"group":13,"prize":"1 UNIT MAGIC COM"},{"no":76,"group":13,"prize":"1 UNIT MAGIC COM"},{"no":77,"group":13,"prize":"1 UNIT MAGIC COM"},{"no":78,"group":13,"prize":"1 UNIT MAGIC COM"},{"no":79,"group":13,"prize":"1 UNIT MAGIC COM"},{"no":80,"group":13,"prize":"1 UNIT MAGIC COM"},{"no":81,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":82,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":83,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":84,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":85,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":86,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":87,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":88,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":89,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":90,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":91,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":92,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":93,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":94,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":95,"group":14,"prize":"1 UNIT MAGIC COM"},{"no":96,"group":14,"prize":"1 UNIT KIPAS ANGIN"},{"no":97,"group":14,"prize":"1 UNIT KIPAS ANGIN"},{"no":98,"group":14,"prize":"1 UNIT KIPAS ANGIN"},{"no":99,"group":14,"prize":"1 UNIT KIPAS ANGIN"},{"no":100,"group":14,"prize":"1 UNIT KIPAS ANGIN"},{"no":101,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":102,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":103,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":104,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":105,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":106,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":107,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":108,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":109,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":110,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":111,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":112,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":113,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":114,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":115,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":116,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":117,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":118,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":119,"group":15,"prize":"1 UNIT KIPAS ANGIN"},{"no":120,"group":15,"prize":"1 UNIT KIPAS ANGIN"}];
 const PRIZE_KEY='undian_vihara_2026_prizes_v1';
 const GROUP_KEY='undian_vihara_2026_groups_v1';
@@ -494,7 +498,9 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 document.addEventListener('change',e=>{if(e.target.matches('.admin-cell'))e.target.closest('tr')?.classList.add('admin-dirty')});
 document.addEventListener('input',e=>{if(e.target.matches('.admin-cell')){e.target.closest('tr')?.classList.add('admin-dirty');if(e.target.dataset.field==='name'||e.target.dataset.field==='prize'){const a=e.target.selectionStart;e.target.value=e.target.value.toLocaleUpperCase('id-ID');try{e.target.setSelectionRange(a,a)}catch(_){}}if(e.target.dataset.field==='coupon'||e.target.dataset.field==='phone')e.target.value=e.target.value.replace(/\D/g,'');}});
 $('search').addEventListener('input',render);$('group').addEventListener('change',render);$('reset').onclick=()=>{$('search').value='';$('group').value='';render()};
-$('adminBtn').onclick=()=>$('loginModal').classList.remove('hidden');$('cancelLogin').onclick=()=>$('loginModal').classList.add('hidden');$('doLogin').onclick=()=>{if($('pin').value===ADMIN_PIN){isAdmin=true;$('loginModal').classList.add('hidden');$('pin').value='';render()}else alert('PIN salah.')};$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('doLogin').click()});$('logoutBtn').onclick=()=>{isAdmin=false;render()};
+// Admin Undian tidak memiliki login/PIN terpisah. Hak admin berasal dari sesi VDS SSO.
+$('adminBtn').classList.add('hidden');$('adminBtn').onclick=e=>{e?.preventDefault?.();};
+$('logoutBtn').onclick=()=>{alert('Keluar dari Undian dengan tombol Logout di website VDS.');};
 window.editWinner=no=>{editingNo=no;let w=winners[no]||{};let p=PRIZES.find(x=>x.no===no);$('editTitle').textContent='Nomor undian '+String(no).padStart(3,'0');$('editPrize').textContent='Edit nama barang, kategori, dan data pemenang';$('prizeNameInput').value=p.prize;$('prizeGroupInput').value=String(p.group);$('couponInput').value=w.coupon||'';$('winnerInput').value=w.name||'';$('phoneInput').value=w.phone||'';$('editModal').classList.remove('hidden')};$('cancelEdit').onclick=()=>$('editModal').classList.add('hidden');$('couponInput').addEventListener('input',()=>digitsOnly($('couponInput')));$('phoneInput').addEventListener('input',()=>digitsOnly($('phoneInput')));$('winnerInput').addEventListener('input',()=>{let el=$('winnerInput'),start=el.selectionStart;el.value=el.value.toLocaleUpperCase('id-ID');try{el.setSelectionRange(start,start)}catch(e){}});$('saveWinner').onclick=()=>{let coupon=$('couponInput').value.trim(),name=$('winnerInput').value.trim().toLocaleUpperCase('id-ID'),phone=$('phoneInput').value.trim();if(!coupon||!/^[0-9]+$/.test(coupon)){alert('Nomor kupon wajib diisi dengan angka saja.');return}if(!name){alert('Nama pemenang harus diisi.');return}if(phone&&!/^[0-9]+$/.test(phone)){alert('Nomor HP hanya boleh berisi angka.');return}const prizeName=$('prizeNameInput').value.trim(),prizeGroup=Number($('prizeGroupInput').value);if(!prizeName){alert('Nama barang wajib diisi.');return}if(!Number.isInteger(prizeGroup)||!GROUPS.some(g=>g.id===prizeGroup)){alert('Pilih kategori hadiah yang valid.');return}const prize=PRIZES.find(x=>x.no===editingNo);prize.prize=prizeName.toLocaleUpperCase('id-ID');prize.group=prizeGroup;persistPrizes();winners[editingNo]={coupon,name,phone};$('editModal').classList.add('hidden');persist()};$('clearWinner').onclick=()=>{if(confirm('Kosongkan data pemenang nomor ini?')){delete winners[editingNo];$('editModal').classList.add('hidden');persist()}};
 $('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify({version:3,year:2026,winners,prizes:PRIZES,groups:GROUPS},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-pemenang-undian-2026.json';a.click();URL.revokeObjectURL(a.href)};
 $('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!d.winners||typeof d.winners!=='object')throw Error();if(confirm('Pulihkan backup? Data pemenang dan perubahan nama/kategori barang saat ini akan diganti.')){winners=d.winners;if(Array.isArray(d.prizes)){const byNo=new Map(d.prizes.map(x=>[Number(x.no),x]));PRIZES=DEFAULT_PRIZES.map(x=>({...x,...(byNo.get(x.no)||{})}));persistPrizes();}if(Array.isArray(d.groups)&&d.groups.length){GROUPS=d.groups.filter(x=>Number.isInteger(Number(x.id))&&Number(x.id)>0&&String(x.name||'').trim()).map(x=>({id:Number(x.id),name:String(x.name).trim()}));persistGroups();refreshGroupSelects();}persist();alert('Backup berhasil dipulihkan.')}}catch(err){alert('File backup tidak valid.')}e.target.value=''};
@@ -539,10 +545,6 @@ function buildPrint(){
 window.addEventListener('beforeprint',buildPrint);
 render();
 
-// Pengumuman penonton: data dibaca dari data admin yang sama di localStorage.
-const AUDIENCE_STATE_KEY='undian_vihara_2026_audience_state_v1';
-const audienceMode=new URLSearchParams(location.search).get('mode')==='audience';
-if(audienceMode)document.body.classList.add('audience-mode');
 function prizeNames(){return [...new Set(PRIZES.map(p=>String(p.prize||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id-ID'));}
 function refreshAudiencePrizeOptions(){}
 function getAudienceState(){try{return JSON.parse(localStorage.getItem(AUDIENCE_STATE_KEY)||'null')||{prize:'',page:0}}catch(e){return {prize:'',page:0}}}
@@ -614,73 +616,92 @@ window.addEventListener('storage',e=>{if([STORE_KEY,PRIZE_KEY,GROUP_KEY,AUDIENCE
 if(audienceMode){renderAudience();document.title='Pengumuman Pemenang | Vihara Dharma Shanti';}
 
 </script>
-<!-- VDS SSO + CLOUD DATA LAYER (same Supabase project; no second login/PIN) -->
+<!-- VDS SSO + CLOUD DATA LAYER: uses the existing VDS session; no second login -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script id="undian-vds-cloud-layer">
 (()=>{
 'use strict';
 const SB_URL='https://gmpedvbzmgrpwsgsyszj.supabase.co';
 const SB_KEY='sb_publishable_KGUwbiUBXU69OPMWn2Irgw_RnEc9Lqp';
-const VDS_API_URL=SB_URL+'/functions/v1/vds-api';
 const audienceModeNow=new URLSearchParams(location.search).get('mode')==='audience';
 let token=localStorage.getItem('vds_access_token')||sessionStorage.getItem('vds_access_token')||'';
 let userId='',role='',cloudReady=false,cloudBusy=false,cloudClient=null;
-const localPersistGroups= persistGroups;
-persistGroups=function(){localPersistGroups();if(cloudReady&&!audienceModeNow){request(api('undian_prize_groups','on_conflict=id'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(GROUPS.map(g=>({id:g.id,name:g.name})))}).catch(e=>notice('Gagal menyimpan kategori: '+e.message));}};
 const api=(table,query='')=>SB_URL+'/rest/v1/'+table+(query?'?'+query:'');
-async function request(url,opts={}){
- if(!audienceModeNow&&token)await refreshTokenIfNeeded();
- const headers={'apikey':SB_KEY,'Content-Type':'application/json',...(opts.headers||{})};
- if(token)headers.Authorization='Bearer '+token;
- const r=await fetch(url,{...opts,headers});
- const body=await r.text();let data=null;try{data=body?JSON.parse(body):null}catch(_){data=body}
- if(!r.ok)throw new Error(data?.message||data?.hint||data?.details||data?.error_description||('Supabase HTTP '+r.status));
- return data;
-}
-function notice(message){
+
+function noticeVDS(message){
  let el=document.getElementById('vdsCloudNotice');
- if(!el){el=document.createElement('div');el.id='vdsCloudNotice';el.style.cssText='position:fixed;z-index:99999;left:50%;top:14px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));padding:12px 16px;border-radius:12px;background:#fff7ed;color:#7c2d12;border:1px solid #fed7aa;box-shadow:0 8px 28px #0002;font:600 13px/1.45 system-ui';document.body.appendChild(el)}
+ if(!el){el=document.createElement('div');el.id='vdsCloudNotice';el.style.cssText='position:fixed;z-index:100001;left:50%;top:14px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));padding:12px 16px;border-radius:12px;background:#fff7ed;color:#7c2d12;border:1px solid #fed7aa;box-shadow:0 8px 28px #0002;font:600 13px/1.45 system-ui';document.body.appendChild(el)}
  el.textContent=message;el.hidden=false;
 }
-function clearNotice(){const el=document.getElementById('vdsCloudNotice');if(el)el.hidden=true;}
+function clearNoticeVDS(){const el=document.getElementById('vdsCloudNotice');if(el)el.hidden=true;}
+function showGate(message){
+ document.body.classList.add('vds-sso-locked');
+ let gate=document.getElementById('vdsSsoGate');
+ if(!gate){gate=document.createElement('section');gate.id='vdsSsoGate';gate.innerHTML='<div class="vds-sso-card"><div class="vds-sso-mark">✦</div><h2>Akses Admin Undian</h2><p id="vdsSsoMessage"></p><a href="../" class="vds-sso-link">Kembali ke VDS</a></div>';document.body.appendChild(gate);}
+ gate.querySelector('#vdsSsoMessage').textContent=message;
+}
+function unlockAdmin(){
+ document.body.classList.remove('vds-sso-locked');
+ document.getElementById('vdsSsoGate')?.remove();
+ $('adminBtn')?.classList.add('hidden');
+ $('logoutBtn')?.classList.add('hidden');
+}
+
 async function refreshTokenIfNeeded(){
+ token=localStorage.getItem('vds_access_token')||sessionStorage.getItem('vds_access_token')||token||'';
+ if(!token)throw new Error('Sesi VDS tidak ditemukan. Silakan login di VDS, lalu pilih UNDIAN 2026.');
  const exp=Number(localStorage.getItem('vds_token_expires_at')||0);
- if(exp&&Date.now()<exp-90000)return;
+ if(!exp||Date.now()<exp-90000)return;
  const refresh=localStorage.getItem('vds_refresh_token')||'';
- if(!refresh)throw new Error('Sesi VDS tidak ditemukan. Silakan login melalui VDS terlebih dahulu.');
+ if(!refresh)throw new Error('Sesi VDS sudah berakhir. Kembali ke VDS dan login ulang.');
  const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refresh})});
- const d=await r.json();
- if(!r.ok||!d.access_token)throw new Error('Sesi VDS sudah berakhir. Kembali ke VDS, login ulang, lalu buka Undian.');
- token=d.access_token;localStorage.setItem('vds_access_token',token);sessionStorage.setItem('vds_access_token',token);
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok||!d.access_token)throw new Error('Sesi VDS sudah berakhir. Kembali ke VDS dan login ulang.');
+ token=d.access_token;
+ localStorage.setItem('vds_access_token',token);sessionStorage.setItem('vds_access_token',token);
  if(d.refresh_token)localStorage.setItem('vds_refresh_token',d.refresh_token);
  const expiresAt=Number(d.expires_at||0)*1000||Date.now()+Number(d.expires_in||3600)*1000;
  localStorage.setItem('vds_token_expires_at',String(expiresAt));
  if(cloudClient){try{await cloudClient.realtime.setAuth(token)}catch(_){}}
 }
-async function authenticate(){
- if(audienceModeNow)return;
- if(!token)throw new Error('Silakan login menggunakan akun VDS untuk membuka Panel Admin Undian.');
+async function request(url,opts={}){
+ if(!audienceModeNow)await refreshTokenIfNeeded();
+ const headers={'apikey':SB_KEY,'Content-Type':'application/json',...(opts.headers||{})};
+ if(!audienceModeNow&&token)headers.Authorization='Bearer '+token;
+ const r=await fetch(url,{...opts,headers});
+ const body=await r.text();let data=null;try{data=body?JSON.parse(body):null}catch(_){data=body}
+ if(!r.ok)throw new Error(data?.message||data?.hint||data?.details||data?.error_description||('Supabase HTTP '+r.status));
+ return data;
+}
+async function authenticateVDS(){
  await refreshTokenIfNeeded();
  const auth=await request(SB_URL+'/auth/v1/user');
- if(!auth?.id)throw new Error('Sesi VDS tidak valid. Silakan login kembali.');
+ if(!auth?.id)throw new Error('Sesi VDS tidak valid. Kembali ke VDS dan login ulang.');
  userId=auth.id;
- /* Gunakan RPC SECURITY DEFINER yang sudah disediakan migration Undian. Jangan membaca profiles langsung dari browser karena RLS VDS dapat menyembunyikan baris profil dari client. */
  const active=await request(api('rpc/undian_is_active_user'),{method:'POST',body:'{}'});
- if(active!==true)throw new Error('Akun VDS berhasil dikenali, tetapi status akun tidak aktif atau role bukan admin/user. Hubungi Admin VDS.');
+ if(active!==true)throw new Error('Akun VDS ini belum aktif atau belum memiliki role admin/user untuk Undian. Hubungi Admin VDS.');
  const admin=await request(api('rpc/undian_is_admin'),{method:'POST',body:'{}'});
- role=admin===true?'admin':'user';isAdmin=true;
- $('loginModal')?.classList.add('hidden');
- $('adminBtn')?.classList.add('hidden');
- $('logoutBtn')?.classList.remove('hidden');
+ role=admin===true?'admin':'user';
+ // The Undian editing UI is available only to authenticated, active VDS accounts.
+ // Database RLS continues to enforce admin-only deletion.
+ isAdmin=true;
+ unlockAdmin();
 }
+
+const localPersistGroups=persistGroups;
+persistGroups=function(){
+ localPersistGroups();
+ if(cloudReady&&!audienceModeNow){request(api('undian_prize_groups','on_conflict=id'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(GROUPS.map(g=>({id:g.id,name:g.name})))}).catch(e=>noticeVDS('Gagal menyimpan kategori: '+e.message));}
+};
+
 async function loadCloud(){
  if(cloudBusy)return;cloudBusy=true;
  try{
-  if(!audienceModeNow)await authenticate();
+  if(!audienceModeNow)await authenticateVDS();
   if(audienceModeNow){
+   // Penonton membaca hanya snapshot yang dipublikasikan; tidak perlu akun/login.
    const pub=await request(api('undian_audience_publication','select=payload&id=eq.1&limit=1'),{headers:{Authorization:'Bearer '+SB_KEY}});
-   const payload=pub?.[0]?.payload||{mode:'standby'};
-   applyPublication(payload);
+   applyPublication(pub?.[0]?.payload||{mode:'standby'});
   }else{
    const [groups,prizes,winRows,pub]=await Promise.all([
     request(api('undian_prize_groups','select=id,name&order=id.asc')),
@@ -692,19 +713,22 @@ async function loadCloud(){
    if(prizes?.length){const byNo=new Map(prizes.map(x=>[Number(x.no),x]));PRIZES=DEFAULT_PRIZES.map(x=>({...x,...(byNo.has(x.no)?{prize:byNo.get(x.no).prize,group:Number(byNo.get(x.no).group_id)}:{})}));persistPrizes();}
    winners={};for(const x of (winRows||[]))winners[x.prize_no]={coupon:x.coupon||'',name:x.winner_name||'',phone:x.phone||''};
    localStorage.setItem(STORE_KEY,JSON.stringify(winners));
-   if(pub?.[0]?.payload) localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(pub[0].payload));
-   refreshGroupSelects();render();
+   if(pub?.[0]?.payload)localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(pub[0].payload));
+   refreshGroupSelects();render();$('logoutBtn')?.classList.add('hidden');
   }
-  cloudReady=true;clearNotice();
+  cloudReady=true;clearNoticeVDS();
   if(window.supabase?.createClient){
    cloudClient=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
-   if(token)await cloudClient.realtime.setAuth(token);
+   if(token&&!audienceModeNow)await cloudClient.realtime.setAuth(token);
    cloudClient.channel('undian-publication-live').on('postgres_changes',{event:'*',schema:'public',table:'undian_audience_publication',filter:'id=eq.1'},payload=>{
     const next=payload.new?.payload;if(next)applyPublication(next);
    }).subscribe();
   }
- }catch(e){notice(e.message||'Gagal memuat data Undian.');console.error('[Undian VDS]',e);}
- finally{cloudBusy=false;}
+ }catch(e){
+  console.error('[Undian VDS]',e);
+  if(audienceModeNow){noticeVDS('Layar penonton gagal memuat hasil: '+(e.message||'Periksa koneksi.'));}
+  else showGate(e.message||'Tidak dapat memverifikasi sesi VDS.');
+ }finally{cloudBusy=false;}
 }
 function applyPublication(payload){
  if(!payload||typeof payload!=='object')payload={mode:'standby'};
@@ -721,67 +745,80 @@ function applyPublication(payload){
 async function saveRowCloud(no,d){
  const prize=PRIZES.find(x=>x.no===no);if(!prize)throw new Error('Data hadiah tidak ditemukan.');
  await request(api('undian_prizes','on_conflict=no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({no,group_id:d.group,prize:d.prize})});
- const w={coupon:d.coupon||'',name:d.name||'',phone:d.phone||''};
- winners[no]=w;
+ const w={coupon:d.coupon||'',name:d.name||'',phone:d.phone||''};winners[no]=w;
  await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:no,coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:new Date().toISOString()})});
- prize.prize=d.prize;prize.group=d.group;
- localStorage.setItem(STORE_KEY,JSON.stringify(winners));persistPrizes();render();
+ localStorage.setItem(STORE_KEY,JSON.stringify(winners));localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));render();
+}
+async function deleteRowCloud(no){
+ await request(api('undian_winners','prize_no=eq.'+encodeURIComponent(no)),{method:'DELETE'});
+ delete winners[no];localStorage.setItem(STORE_KEY,JSON.stringify(winners));render();
 }
 window.saveAdminRow=async no=>{
- try{const d=readAdminRow(no);if(!d)return;const err=validateAdminData(d,no);if(err){alert(err);return;}await saveRowCloud(no,d);notice('Data berhasil disimpan ke Supabase. Data belum ditampilkan ke penonton.');}
- catch(e){notice('Gagal menyimpan: '+e.message);}
+ try{
+  const d=readAdminRow(no);if(!d)return;
+  const err=validateAdminData(d,no);if(err){alert(err);return;}
+  await saveRowCloud(no,d);
+  noticeVDS('Data berhasil disimpan ke Supabase. Data belum ditampilkan ke penonton.');
+ }catch(e){noticeVDS('Gagal menyimpan: '+e.message);}
 };
 window.saveAndShowAudience=async no=>{
  try{
-  const d=readAdminRow(no);if(!d)return;const err=validateAdminData(d,no);if(err){alert(err);return;}
+  const d=readAdminRow(no);if(!d)return;
+  const err=validateAdminData(d,no);if(err){alert(err);return;}
   await saveRowCloud(no,d);
   const prize=PRIZES.find(x=>x.no===no),key=String(prize.prize||'').trim();
   const current=PRIZES.filter(p=>String(p.prize||'').trim()===key).sort((a,b)=>a.no-b.no).map(p=>({no:p.no,...(winners[p.no]||{})})).filter(x=>String(x.name||'').trim());
   const old=getAudienceState(),oldMap=old.publishedWinnersByPrize||{},prev=oldMap[key]||{};
   const revealNos=current.filter(x=>!prev[String(x.no)]||prev[String(x.no)].name!==x.name||prev[String(x.no)].coupon!==x.coupon).map(x=>x.no);
   const published={};current.forEach(x=>published[String(x.no)]={name:x.name,coupon:x.coupon});
-  const payload={mode:'results',prize:prize.prize,page:Math.max(0,Math.floor((Math.max(0,current.length-1))/10)),revealNos,publishedWinnersByPrize:{...oldMap,[key]:published},prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:Object.fromEntries(current.map(x=>[x.no,{name:x.name,coupon:x.coupon,phone:''}]))};
+  const payload={mode:'results',prize:prize.prize,page:Math.max(0,Math.floor(Math.max(0,current.length-1)/10)),revealNos,publishedWinnersByPrize:{...oldMap,[key]:published},prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:Object.fromEntries(current.map(x=>[x.no,{name:x.name,coupon:x.coupon,phone:''}]))};
   await publish(payload);
   const url=new URL(location.href);url.searchParams.set('mode','audience');window.open(url.toString(),'undianAudienceScreen');
- }catch(e){notice('Gagal menampilkan hasil: '+e.message);}
+ }catch(e){noticeVDS('Gagal menampilkan hasil: '+e.message);}
 };
+window.deleteUndianWinner=async no=>{try{await deleteRowCloud(no);noticeVDS('Data pemenang berhasil dihapus.');}catch(e){noticeVDS('Gagal menghapus data: '+e.message);}};
+window.publishAudience=async()=>{
+ try{
+  const current=PRIZES.map(p=>({no:p.no,...(winners[p.no]||{})})).filter(x=>String(x.name||'').trim());
+  const old=JSON.parse(localStorage.getItem(AUDIENCE_STATE_KEY)||'{}');
+  const payload={mode:'results',prize:old.prize||'',page:0,prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:Object.fromEntries(current.map(x=>[x.no,{name:x.name,coupon:x.coupon,phone:''}]))};
+  await publish(payload);
+  const url=new URL(location.href);url.searchParams.set('mode','audience');window.open(url.toString(),'undianAudienceScreen');
+ }catch(e){noticeVDS('Gagal menampilkan hasil: '+e.message);}
+};
+$('clearWinner').onclick=()=>{if(confirm('Kosongkan data pemenang nomor ini?'))window.deleteUndianWinner(editingNo);};
 async function publish(payload){
  await request(api('undian_audience_publication','on_conflict=id'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:1,payload,updated_by:userId,updated_at:new Date().toISOString()})});
  localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(payload));
 }
 window.openAudienceStandby=async()=>{
  try{await publish({mode:'standby',prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:{}});const url=new URL(location.href);url.searchParams.set('mode','audience');window.open(url.toString(),'undianAudienceScreen');}
- catch(e){notice('Gagal mengaktifkan standby: '+e.message);}
+ catch(e){noticeVDS('Gagal mengaktifkan standby: '+e.message);}
 };
 window.openAudienceScreen=()=>{const url=new URL(location.href);url.searchParams.set('mode','audience');let win=window.open('','undianAudienceScreen');if(!win){alert('Izinkan pop-up untuk membuka layar penonton.');return;}try{if(!win.location.href||win.location.href==='about:blank')win.location.replace(url.toString());else win.focus();}catch(_){win.focus();}};
-// Login panel Undian memakai endpoint login resmi VDS (username/password), bukan PIN lokal dan bukan halaman audience.
-async function loginUndian(){
- const username=$('undianLoginUser')?.value.trim()||'',password=$('undianLoginPass')?.value||'',err=$('undianLoginError'),btn=$('doLogin');
- if(!username||!password){if(err)err.textContent='Masukkan username dan password VDS.';return;}
- if(btn){btn.disabled=true;btn.textContent='MEMERIKSA…';}if(err)err.textContent='';
- try{
-  const res=await fetch(VDS_API_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify({action:'login',username,password})});
-  const out=await res.json().catch(()=>({}));
-  if(!res.ok||out.error||!out.session?.access_token)throw new Error(out.error||'Login VDS gagal. Periksa username dan password.');
-  const session=out.session;token=session.access_token;
-  localStorage.setItem('vds_access_token',session.access_token);sessionStorage.setItem('vds_access_token',session.access_token);
-  if(session.refresh_token)localStorage.setItem('vds_refresh_token',session.refresh_token);
-  const expiresAt=Number(session.expires_at||0)*1000||Date.now()+Number(session.expires_in||3600)*1000;localStorage.setItem('vds_token_expires_at',String(expiresAt));
-  await authenticate();$('undianLoginPass').value='';await loadCloud();
- }catch(e){if(err)err.textContent=e.message||'Login gagal.';else notice(e.message||'Login gagal.');}
- finally{if(btn){btn.disabled=false;btn.textContent='Masuk';}}
+// Disable the old local PIN modal. Only the VDS portal can authorize admin access.
+$('adminBtn')?.classList.add('hidden');
+$('adminBtn')?.addEventListener('click',e=>{e.preventDefault();});
+$('logoutBtn')?.classList.add('hidden');
+window.addEventListener('storage',e=>{if(e.key==='vds_access_token'&&e.newValue&&!audienceModeNow){token=e.newValue;loadCloud();}});
+if(audienceModeNow){
+ document.body.classList.add('audience-mode');
+ document.body.classList.remove('vds-sso-locked');
+ loadCloud();
+}else if(token){
+ loadCloud();
+}else{
+ showGate('Untuk mengelola undian, login melalui website VDS terlebih dahulu, lalu pilih UNDIAN 2026. Tidak ada login kedua di halaman ini.');
 }
-$('doLogin')?.addEventListener('click',e=>{e.preventDefault();loginUndian();});
-$('undianLoginPass')?.addEventListener('keydown',e=>{if(e.key==='Enter')loginUndian();});
-$('undianLoginUser')?.addEventListener('keydown',e=>{if(e.key==='Enter')$('undianLoginPass')?.focus();});
-$('cancelLogin')?.addEventListener('click',()=>{$('loginModal')?.classList.add('hidden');});
-$('adminBtn')?.addEventListener('click',e=>{e.preventDefault();$('loginModal')?.classList.remove('hidden');$('undianLoginUser')?.focus();});
-$('logoutBtn')?.addEventListener('click',()=>{notice('Untuk keluar sepenuhnya, gunakan tombol Logout di website VDS.');});
-window.addEventListener('storage',e=>{if(e.key==='vds_access_token'&&e.newValue){token=e.newValue;if(!audienceModeNow)loadCloud();}});
-if(audienceModeNow){document.body.classList.add('audience-mode');loadCloud();}
-else if(token){$('loginModal')?.classList.add('hidden');loadCloud();}
-else{$('loginModal')?.classList.remove('hidden');$('adminBtn')?.classList.remove('hidden');}
 })();
 </script>
-
+<style id="vds-sso-and-audience-guard">
+body.vds-sso-locked>header,body.vds-sso-locked>main,body.vds-sso-locked>#audienceScreen{display:none!important}
+#vdsSsoGate{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:24px;background:linear-gradient(135deg,#0c352c,#1c5b49);font-family:system-ui,sans-serif}
+.vds-sso-card{width:min(440px,100%);padding:30px;border-radius:22px;background:#fff;text-align:center;box-shadow:0 20px 70px #001b1580}
+.vds-sso-mark{margin:auto auto 12px;width:48px;height:48px;border:1px solid #c79d45;border-radius:50%;display:grid;place-items:center;color:#c79d45;font-size:25px}
+.vds-sso-card h2{margin:0 0 10px;color:#123c31}.vds-sso-card p{color:#53665d;line-height:1.6;margin:0 0 20px}
+.vds-sso-link{display:inline-block;padding:11px 20px;border-radius:10px;background:#123c31;color:#fff;text-decoration:none;font-weight:700}
+body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,body.audience-mode>#printRoot{display:none!important}
+</style>
 </body></html>
