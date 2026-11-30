@@ -718,8 +718,8 @@ async function loadCloud(){
     request(api('undian_audience_publication','select=payload&id=eq.1&limit=1'))
    ]);
 
-   // Merge rule: Supabase values win for matching IDs, but when cloud rows
-   // are absent, retain and migrate the browser's earlier saved values.
+   // Merge rule: non-empty Supabase fields win; empty cloud fields never erase
+   // non-empty browser values. Local-only values are migrated to Supabase.
    const localGroups=Array.isArray(localUndianSnapshot.groups)?localUndianSnapshot.groups:[];
    const groupMap=new Map(localGroups.map(g=>[Number(g.id),g]));
    for(const g of (cloudGroups||[]))groupMap.set(Number(g.id),{id:Number(g.id),name:g.name});
@@ -743,9 +743,19 @@ async function loadCloud(){
     await request(api('undian_prizes','on_conflict=no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(prizesToSave)});
    }
 
+   // Safe winner merge: blank cloud fields must NEVER erase non-empty local data.
+   // Cloud values replace local values only when the cloud field itself is non-empty.
    const winnerMap={...(localUndianSnapshot.winners||{})};
    for(const w of (cloudWinners||[])){
-    winnerMap[Number(w.prize_no)]={coupon:w.coupon||'',name:w.winner_name||'',phone:w.phone||''};
+    const no=Number(w.prize_no);
+    if(!Number.isFinite(no))continue;
+    const local=winnerMap[no]&&typeof winnerMap[no]==='object'?winnerMap[no]:{};
+    const cloud={coupon:String(w.coupon||'').trim(),name:String(w.winner_name||'').trim(),phone:String(w.phone||'').trim()};
+    winnerMap[no]={
+     coupon:cloud.coupon||local.coupon||'',
+     name:cloud.name||local.name||'',
+     phone:cloud.phone||local.phone||''
+    };
    }
    winners=winnerMap;
    const winnersToSave=Object.entries(winners)
