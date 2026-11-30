@@ -1,0 +1,18 @@
+UPDATE MOBILE HEADER — UNDIAN VDS 2026
+
+Perubahan pada versi ini:
+1. Merapikan tulisan “Selamat kepada Pemenang” khusus layar HP: satu baris/area teks terpusat, ukuran responsif, tidak bertumpuk dengan ornamen atas.
+2. Menurunkan posisi judul hadiah dan tabel agar ada jarak yang cukup dari judul ucapan.
+3. Menjaga background portrait mobile yang sudah ada.
+4. Tidak mengubah Supabase, SQL, data, autentikasi/SSO, atau konfigurasi publikasi.
+5. Animasi nama barang tetap nonaktif; nama barang bukan elemen reveal.
+
+CARA UPLOAD:
+- Ekstrak ZIP ini.
+- Di GitHub, buka folder vds/undian pada branch main.
+- Ganti file index.html dengan vds-main/undian/index.html dari ZIP ini.
+- Pastikan file mobile-audience-background.jpg tetap berada satu folder dengan index.html.
+- Commit perubahan dan tunggu Vercel selesai deploy.
+- Buka layar audience di HP lalu refresh penuh.
+
+Catatan: ZIP ini merupakan paket lengkap berdasarkan backup MOBILE-AUDIENCE-FIX; untuk update cepat, cukup ganti index.html pada folder undian dan pertahankan file background yang sudah ada.
