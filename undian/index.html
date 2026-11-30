@@ -113,6 +113,118 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
  .print-table td:nth-child(4){text-align:center;font-weight:700;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:6.6pt!important}
  .print-table td:nth-child(5){text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:6.8pt!important}
  .print-table col.no{width:7%}.print-table col.prize{width:25%}.print-table col.coupon{width:14%}.print-table col.winner{width:31%}.print-table col.phone{width:23%}
+
+ /* VDS print layout: fixed A4 content box and consistent 40-row pages */
+ @page { size: A4 portrait; margin: 8mm 9mm; }
+ html, body {
+   width: 192mm !important;
+   min-width: 192mm !important;
+   max-width: 192mm !important;
+   margin: 0 !important;
+   padding: 0 !important;
+   background: #fff !important;
+   -webkit-print-color-adjust: exact !important;
+   print-color-adjust: exact !important;
+ }
+ #printRoot {
+   display: block !important;
+   width: 192mm !important;
+   margin: 0 !important;
+   padding: 0 !important;
+   font-family: Arial, Helvetica, sans-serif !important;
+ }
+ .print-page {
+   display: flex !important;
+   flex-direction: column !important;
+   width: 192mm !important;
+   height: 281mm !important;
+   min-height: 281mm !important;
+   max-height: 281mm !important;
+   margin: 0 !important;
+   padding: 0 !important;
+   box-sizing: border-box !important;
+   overflow: hidden !important;
+   break-after: page !important;
+   page-break-after: always !important;
+   break-inside: avoid !important;
+   page-break-inside: avoid !important;
+ }
+ .print-page:last-child {
+   break-after: auto !important;
+   page-break-after: auto !important;
+ }
+ .print-heading {
+   flex: 0 0 16mm !important;
+   height: 16mm !important;
+   min-height: 16mm !important;
+   max-height: 16mm !important;
+   display: flex !important;
+   flex-direction: column !important;
+   justify-content: center !important;
+   margin: 0 0 2mm !important;
+   padding: 2mm 3mm !important;
+   box-sizing: border-box !important;
+   border-radius: 1.5mm !important;
+   overflow: hidden !important;
+ }
+ .print-heading h1,
+ .print-heading div {
+   font-family: Arial, Helvetica, sans-serif !important;
+   font-size: 11pt !important;
+   line-height: 1.12 !important;
+   margin: 0.5mm 0 !important;
+   white-space: nowrap !important;
+ }
+ .print-table-wrap {
+   flex: 1 1 auto !important;
+   min-height: 0 !important;
+   height: auto !important;
+   width: 100% !important;
+   overflow: hidden !important;
+   border-radius: 1mm !important;
+   box-sizing: border-box !important;
+ }
+ .print-table {
+   width: 100% !important;
+   height: 100% !important;
+   border-collapse: collapse !important;
+   table-layout: fixed !important;
+   font-family: Arial, Helvetica, sans-serif !important;
+   font-size: 6.8pt !important;
+ }
+ .print-table thead {
+   display: table-header-group !important;
+ }
+ .print-table tbody {
+   display: table-row-group !important;
+ }
+ .print-table th {
+   height: 8mm !important;
+   padding: 1mm 0.6mm !important;
+   font-family: Arial, Helvetica, sans-serif !important;
+   font-size: 6.5pt !important;
+   line-height: 1.05 !important;
+ }
+ .print-table tbody tr {
+   height: 6.1mm !important;
+   min-height: 6.1mm !important;
+   break-inside: avoid !important;
+   page-break-inside: avoid !important;
+ }
+ .print-table td {
+   height: 6.1mm !important;
+   padding: 0.7mm 0.7mm !important;
+   font-family: Arial, Helvetica, sans-serif !important;
+   font-size: 6.5pt !important;
+   line-height: 1.05 !important;
+   vertical-align: middle !important;
+   overflow: hidden !important;
+ }
+ .print-table td:nth-child(2),
+ .print-table td:nth-child(4) {
+   font-size: 6.3pt !important;
+ }
+
 }
 
 /* v41: proportional, aligned admin table controls */
