@@ -1391,7 +1391,7 @@ html,body{height:100%;overflow:hidden!important}
 <div id="login" class="login"><div class="loginbox"><h1>SIAKANG VDS</h1><p>Masuk ke website</p>
 <div class="field"><label>Username</label><input id="loginName" placeholder="Masukkan username" autocomplete="username" onkeydown="if(event.key==='Enter')login()"></div><div class="field" style="margin-top:12px"><label>Password</label><input id="loginPass" type="password" placeholder="Masukkan password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"></div>
 <div id="loginError" style="display:none;color:#b91c1c;font-size:13px;margin-top:10px"></div><button class="primary" style="width:100%;margin-top:18px" onclick="login()">MASUK</button><div class="note" style="margin-top:14px">Gunakan username dan password yang diberikan Admin.</div></div></div>
-<div id="sitePortal" class="login" style="display:none"><div class="loginbox" style="max-width:760px;width:min(760px,94vw)"><h1>PILIH WEBSITE</h1><p id="portalGreeting">Pilih sistem yang ingin dibuka</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px"><button class="primary" style="min-height:150px;background:#17324a" onclick="openSite('bidding')"><div style="font-size:34px">⚖️</div><b style="font-size:20px">WEBSITE BIDDING</b><small style="display:block;margin-top:8px">Sistem administrasi bidding</small></button><button class="primary" style="min-height:150px;background:#176b4a" onclick="openSite('dana')"><div style="font-size:34px">💰</div><b style="font-size:20px">DANA PARAMITA</b><small style="display:block;margin-top:8px">Sistem pengelolaan dana</small></button></div><div id="portalError" style="color:#b91c1c;margin-top:14px"></div><button class="soft" style="margin-top:20px;width:100%" onclick="logout()">Keluar</button></div></div>
+<div id="sitePortal" class="login" style="display:none"><div class="loginbox" style="max-width:760px;width:min(760px,94vw)"><h1>PILIH WEBSITE</h1><p id="portalGreeting">Pilih sistem yang ingin dibuka</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:24px"><button class="primary" style="min-height:150px;background:#17324a" onclick="openSite('bidding')"><div style="font-size:34px">⚖️</div><b style="font-size:20px">WEBSITE BIDDING</b><small style="display:block;margin-top:8px">Sistem administrasi bidding</small></button><button class="primary" style="min-height:150px;background:#176b4a" onclick="openSite('dana')"><div style="font-size:34px">💰</div><b style="font-size:20px">DANA PARAMITA</b><small style="display:block;margin-top:8px">Sistem pengelolaan dana</small></button><button class="primary" style="min-height:150px;background:#6b4b16" onclick="openUndianVDS()"><div style="font-size:34px">🎁</div><b style="font-size:20px">UNDIAN 2026</b><small style="display:block;margin-top:8px">Pengelolaan dan hasil undian</small></button></div><div id="portalError" style="color:#b91c1c;margin-top:14px"></div><button class="soft" style="margin-top:20px;width:100%" onclick="logout()">Keluar</button></div></div>
 <div id="app" class="layout" style="display:none">
 <aside class="side"><div class="brand"><b>泰安廟 · BIDDING</b><small>Yayasan Vihara Dharma Shanti Tanjung Batu</small></div>
 <div class="userbox">LOGIN SEBAGAI <b id="who">Pengguna</b></div>
@@ -3027,6 +3027,12 @@ async function openSite(site, inNewTab=false){
  await vdsStartRealtime(site);
  const liveNav=document.querySelector('.nav button[data-page="transactions"]');if(liveNav)liveNav.innerHTML='<span>↗</span>'+(site==='dana'?'Live Laporan Dana':'Live Bidding');
  setRoleUI();go('transactions');
+}
+async function openUndianVDS(){
+ if(!vdsAccessToken){alert('Sesi VDS tidak ditemukan. Silakan login kembali.');return;}
+ // Undian ditempatkan pada origin/path yang sama agar sesi Supabase VDS
+ // dapat dipakai tanpa mengirim token melalui URL atau menambah login.
+ window.open(new URL('./undian/',window.location.href).href,'_blank','noopener');
 }
 async function backToPortal(){
  if(!isAdmin()&&!(hasPermission('siteBidding')&&hasPermission('siteDana')))return;
