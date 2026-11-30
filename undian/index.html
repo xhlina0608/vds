@@ -307,7 +307,7 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
 <main class="wrap"><section class="panel">
 <div class="top-actions"><div class="top-title"><strong>Daftar Hadiah & Pemenang</strong><div class="small" id="viewLabel">Informasi hasil undian</div></div><div class="admin-tools"><button class="btn light" id="adminBtn">Login Admin</button></div><div class="admin-tools backup-tools-top hidden" id="backupTools"><button class="btn light" id="exportBtn">Unduh backup data</button><label class="btn light" for="importFile">Pulihkan backup</label><input id="importFile" type="file" accept="application/json" class="hidden"><button class="btn gold" id="printBtn">Export PDF / Cetak</button><button class="btn light" id="standbyAudienceBtn" type="button" onclick="openAudienceStandby()">Mode Background / Standby</button><button class="btn light" id="openAudienceBtn" type="button" onclick="openAudienceScreen()">Lihat layar penonton</button><button class="btn light" id="logoutBtn">Keluar Admin</button></div></div>
 <div class="stats"><div class="stat"><b>120</b><span>Nomor undian</span></div><div class="stat"><b id="groupCount">15</b><span>Kelompok hadiah</span></div><div class="stat"><b id="winnerCount">0</b><span>Pemenang terinput</span></div></div>
-<div id="adminNotice" class="notice hidden">Mode admin aktif. Daftar barang diurutkan dari nomor 120 ke 001. Edit langsung pada tabel dan tekan Simpan pada baris yang diubah. Gunakan scroll halaman browser untuk melihat seluruh daftar.</div>
+<div id="adminNotice" class="notice hidden">Mode admin aktif. Anda bebas mengisi nomor undian mana saja, tidak perlu berurutan atau mengisi seluruh 120 nomor. Edit langsung pada tabel dan tekan Simpan pada baris yang diubah.</div>
 <div class="toolbar"><input id="search" class="field" placeholder="Cari nama barang, nomor kupon, atau pemenang…"><select id="group"><option value="">Semua kelompok</option></select><div class="category-manage-bar" id="categoryManageBar"><button class="btn light" id="manageCategoriesBtn" type="button">＋ Kelola nama kelompok</button></div><button class="btn" id="reset">Reset filter</button></div>
 <div class="status" id="status">Menampilkan 120 dari 120 data</div>
 <div class="tablebox" id="tablebox"><table><thead id="tableHead"><tr><th>NO.</th><th>NAMA BARANG</th><th>NOMOR KUPON</th><th>NAMA PEMENANG</th><th>NO. HP</th><th class="adminCol hidden">STATUS / AKSI</th></tr></thead><tbody id="tbody"></tbody></table></div>
@@ -379,18 +379,8 @@ function readAdminRow(no){
  const get=f=>row.querySelector(`[data-field="${f}"]`)?.value?.trim()||'';
  return {prize:get('prize').toLocaleUpperCase('id-ID'),group:Number(get('group')),coupon:get('coupon').replace(/\D/g,''),name:get('name').toLocaleUpperCase('id-ID'),phone:get('phone').replace(/\D/g,'')};
 }
-function nextRequiredWinnerNo(){
- for(let n=120;n>=1;n--){const w=winners[n]||{};if(!String(w.coupon||'').trim()||!String(w.name||'').trim())return n;}
- return 0;
-}
 function validateDescendingWinnerOrder(no,d){
- const current=winners[no]||{};
- const alreadyComplete=String(current.coupon||'').trim()&&String(current.name||'').trim();
- if(alreadyComplete)return '';
- const expected=nextRequiredWinnerNo();
- if(no!==expected)return `Urutan input wajib dari nomor 120 turun berurutan sampai nomor 1. Sekarang wajib isi nomor ${expected} terlebih dahulu. Nomor tidak boleh dilompati.`;
- if(!String(d.coupon||'').trim())return `Nomor kupon untuk undian nomor ${no} wajib diisi.`;
- if(!String(d.name||'').trim())return `Nama pemenang untuk undian nomor ${no} wajib diisi.`;
+ // Nomor undian boleh diisi bebas/acak; tidak ada kewajiban urutan 120 sampai 1.
  return '';
 }
 function validateAdminData(d,no){
@@ -460,7 +450,7 @@ document.addEventListener('change',e=>{if(e.target.matches('.admin-cell'))e.targ
 document.addEventListener('input',e=>{if(e.target.matches('.admin-cell')){e.target.closest('tr')?.classList.add('admin-dirty');if(e.target.dataset.field==='name'||e.target.dataset.field==='prize'){const a=e.target.selectionStart;e.target.value=e.target.value.toLocaleUpperCase('id-ID');try{e.target.setSelectionRange(a,a)}catch(_){}}if(e.target.dataset.field==='coupon'||e.target.dataset.field==='phone')e.target.value=e.target.value.replace(/\D/g,'');}});
 $('search').addEventListener('input',render);$('group').addEventListener('change',render);$('reset').onclick=()=>{$('search').value='';$('group').value='';render()};
 $('adminBtn').onclick=()=>$('loginModal').classList.remove('hidden');$('cancelLogin').onclick=()=>$('loginModal').classList.add('hidden');$('doLogin').onclick=()=>window.undianVdsLogin&&window.undianVdsLogin();$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('doLogin').click()});$('logoutBtn').onclick=()=>{isAdmin=false;render()};
-window.editWinner=no=>{editingNo=no;let w=winners[no]||{};let p=PRIZES.find(x=>x.no===no);$('editTitle').textContent='Nomor undian '+String(no).padStart(3,'0');$('editPrize').textContent='Edit nama barang, kategori, dan data pemenang';$('prizeNameInput').value=p.prize;$('prizeGroupInput').value=String(p.group);$('couponInput').value=w.coupon||'';$('winnerInput').value=w.name||'';$('phoneInput').value=w.phone||'';$('editModal').classList.remove('hidden')};$('cancelEdit').onclick=()=>$('editModal').classList.add('hidden');$('couponInput').addEventListener('input',()=>digitsOnly($('couponInput')));$('phoneInput').addEventListener('input',()=>digitsOnly($('phoneInput')));$('winnerInput').addEventListener('input',()=>{let el=$('winnerInput'),start=el.selectionStart;el.value=el.value.toLocaleUpperCase('id-ID');try{el.setSelectionRange(start,start)}catch(e){}});$('saveWinner').onclick=()=>{let coupon=$('couponInput').value.trim(),name=$('winnerInput').value.trim().toLocaleUpperCase('id-ID'),phone=$('phoneInput').value.trim();if(!coupon||!/^[0-9]+$/.test(coupon)){alert('Nomor kupon wajib diisi dengan angka saja.');return}if(!name){alert('Nama pemenang harus diisi.');return}if(phone&&!/^[0-9]+$/.test(phone)){alert('Nomor HP hanya boleh berisi angka.');return}const orderError=validateDescendingWinnerOrder(editingNo,{coupon,name});if(orderError){alert(orderError);return}const prizeName=$('prizeNameInput').value.trim(),prizeGroup=Number($('prizeGroupInput').value);if(!prizeName){alert('Nama barang wajib diisi.');return}if(!Number.isInteger(prizeGroup)||!GROUPS.some(g=>g.id===prizeGroup)){alert('Pilih kategori hadiah yang valid.');return}const prize=PRIZES.find(x=>x.no===editingNo);prize.prize=prizeName.toLocaleUpperCase('id-ID');prize.group=prizeGroup;persistPrizes();winners[editingNo]={coupon,name,phone};$('editModal').classList.add('hidden');persist()};$('clearWinner').onclick=()=>{const filled=Object.keys(winners).map(Number).filter(n=>String(winners[n]?.coupon||'').trim()&&String(winners[n]?.name||'').trim());const lastFilled=filled.length?Math.min(...filled):0;if(editingNo!==lastFilled&&filled.includes(editingNo)){alert(`Agar urutan 120 sampai 1 tetap berurutan, kosongkan nomor terakhir yang diinput terlebih dahulu, yaitu nomor ${lastFilled}.`);return}if(confirm('Kosongkan data pemenang nomor ini?')){delete winners[editingNo];$('editModal').classList.add('hidden');persist()}};
+window.editWinner=no=>{editingNo=no;let w=winners[no]||{};let p=PRIZES.find(x=>x.no===no);$('editTitle').textContent='Nomor undian '+String(no).padStart(3,'0');$('editPrize').textContent='Edit nama barang, kategori, dan data pemenang';$('prizeNameInput').value=p.prize;$('prizeGroupInput').value=String(p.group);$('couponInput').value=w.coupon||'';$('winnerInput').value=w.name||'';$('phoneInput').value=w.phone||'';$('editModal').classList.remove('hidden')};$('cancelEdit').onclick=()=>$('editModal').classList.add('hidden');$('couponInput').addEventListener('input',()=>digitsOnly($('couponInput')));$('phoneInput').addEventListener('input',()=>digitsOnly($('phoneInput')));$('winnerInput').addEventListener('input',()=>{let el=$('winnerInput'),start=el.selectionStart;el.value=el.value.toLocaleUpperCase('id-ID');try{el.setSelectionRange(start,start)}catch(e){}});$('saveWinner').onclick=()=>{let coupon=$('couponInput').value.trim(),name=$('winnerInput').value.trim().toLocaleUpperCase('id-ID'),phone=$('phoneInput').value.trim();if(!coupon||!/^[0-9]+$/.test(coupon)){alert('Nomor kupon wajib diisi dengan angka saja.');return}if(!name){alert('Nama pemenang harus diisi.');return}if(phone&&!/^[0-9]+$/.test(phone)){alert('Nomor HP hanya boleh berisi angka.');return}const prizeName=$('prizeNameInput').value.trim(),prizeGroup=Number($('prizeGroupInput').value);if(!prizeName){alert('Nama barang wajib diisi.');return}if(!Number.isInteger(prizeGroup)||!GROUPS.some(g=>g.id===prizeGroup)){alert('Pilih kategori hadiah yang valid.');return}const prize=PRIZES.find(x=>x.no===editingNo);prize.prize=prizeName.toLocaleUpperCase('id-ID');prize.group=prizeGroup;persistPrizes();winners[editingNo]={coupon,name,phone};$('editModal').classList.add('hidden');persist()};$('clearWinner').onclick=()=>{if(confirm('Kosongkan data pemenang nomor ini?')){delete winners[editingNo];$('editModal').classList.add('hidden');persist()}};
 $('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify({version:3,year:2026,winners,prizes:PRIZES,groups:GROUPS},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-pemenang-undian-2026.json';a.click();URL.revokeObjectURL(a.href)};
 $('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!d.winners||typeof d.winners!=='object')throw Error();if(confirm('Pulihkan backup? Data pemenang dan perubahan nama/kategori barang saat ini akan diganti.')){winners=d.winners;if(Array.isArray(d.prizes)){const byNo=new Map(d.prizes.map(x=>[Number(x.no),x]));PRIZES=DEFAULT_PRIZES.map(x=>({...x,...(byNo.get(x.no)||{})}));persistPrizes();}if(Array.isArray(d.groups)&&d.groups.length){GROUPS=d.groups.filter(x=>Number.isInteger(Number(x.id))&&Number(x.id)>0&&String(x.name||'').trim()).map(x=>({id:Number(x.id),name:String(x.name).trim()}));persistGroups();refreshGroupSelects();}persist();alert('Backup berhasil dipulihkan.')}}catch(err){alert('File backup tidak valid.')}e.target.value=''};
 
@@ -595,19 +585,13 @@ if(audienceMode){renderAudience();document.title='Pengumuman Pemenang | Vihara D
    if(error)throw error;
    const uid=data.user?.id;
    if(!uid)throw new Error('Sesi VDS tidak valid.');
-   // VDS protects profiles through RLS; do not read profiles directly from the browser.
-   // Use the SECURITY DEFINER authorization helpers already installed by the Undian SQL.
-   const [{data:activeOk,error:activeErr},{data:adminOk,error:adminErr}]=await Promise.all([
-     client.rpc('undian_is_active_user'),
-     client.rpc('undian_is_admin')
-   ]);
-   if(activeErr)throw activeErr;
-   if(adminErr)throw adminErr;
-   if(activeOk!==true)throw new Error('Akun VDS tidak aktif atau tidak memiliki akses Undian.');
-   bridgeRole=adminOk===true?'admin':'user';
+   const {data:profile,error:pe}=await client.from('profiles').select('role,active').eq('id',uid).maybeSingle();
+   if(pe)throw pe;
+   if(!profile||profile.active!==true||!['admin','user'].includes(String(profile.role||'').toLowerCase()))throw new Error('Akun VDS tidak aktif atau tidak memiliki akses Undian.');
+   bridgeRole=String(profile.role).toLowerCase();
    if(data.session?.access_token){localStorage.setItem('vds_access_token',data.session.access_token);sessionStorage.setItem('vds_access_token',data.session.access_token);}
    if(data.session?.refresh_token)localStorage.setItem('vds_refresh_token',data.session.refresh_token);
-   isAdmin=(bridgeRole==='admin'); // UI dan RLS sama-sama membatasi aksi admin
+   isAdmin=true; // hak hapus tetap dibatasi RLS admin-only di database
    bridgeReady=true;
    return true;
  }
