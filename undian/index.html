@@ -655,12 +655,15 @@ const localUndianSnapshot={
 };
 const api=(table,query='')=>SB_URL+'/rest/v1/'+table+(query?'?'+query:'');
 
-function noticeVDS(message){
+let noticeVDSTimer=null;
+function noticeVDS(message, duration=4200){
  let el=document.getElementById('vdsCloudNotice');
  if(!el){el=document.createElement('div');el.id='vdsCloudNotice';el.style.cssText='position:fixed;z-index:100001;left:50%;top:14px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));padding:12px 16px;border-radius:12px;background:#fff7ed;color:#7c2d12;border:1px solid #fed7aa;box-shadow:0 8px 28px #0002;font:600 13px/1.45 system-ui';document.body.appendChild(el)}
+ if(noticeVDSTimer)clearTimeout(noticeVDSTimer);
  el.textContent=message;el.hidden=false;
+ if(duration>0)noticeVDSTimer=setTimeout(()=>{el.hidden=true;noticeVDSTimer=null;},duration);
 }
-function clearNoticeVDS(){const el=document.getElementById('vdsCloudNotice');if(el)el.hidden=true;}
+function clearNoticeVDS(){if(noticeVDSTimer){clearTimeout(noticeVDSTimer);noticeVDSTimer=null;}const el=document.getElementById('vdsCloudNotice');if(el)el.hidden=true;}
 function showGate(message){
  document.body.classList.add('vds-sso-locked');
  let gate=document.getElementById('vdsSsoGate');
@@ -842,7 +845,7 @@ window.saveAdminRow=async no=>{
   const d=readAdminRow(no);if(!d)return;
   const err=validateAdminData(d,no);if(err){alert(err);return;}
   await saveRowCloud(no,d);
-  noticeVDS('Data berhasil disimpan ke Supabase. Data belum ditampilkan ke penonton.');
+  noticeVDS('Data berhasil disimpan ke Supabase. Tekan Tampilkan ke layar untuk memublikasikan hasil.');
  }catch(e){noticeVDS('Gagal menyimpan: '+e.message);}
 };
 window.saveAndShowAudience=async no=>{
@@ -874,6 +877,8 @@ $('clearWinner').onclick=()=>{if(confirm('Kosongkan data pemenang nomor ini?'))w
 async function publish(payload){
  await request(api('undian_audience_publication','on_conflict=id'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:1,payload,updated_by:userId,updated_at:new Date().toISOString()})});
  localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(payload));
+ clearNoticeVDS();
+ noticeVDS(payload.mode==='standby'?'Layar penonton berhasil diatur ke mode standby.':'Hasil undian berhasil ditampilkan ke layar penonton.',3200);
 }
 window.openAudienceStandby=async()=>{
  try{await publish({mode:'standby',prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:{}});const url=new URL(location.href);url.searchParams.set('mode','audience');window.open(url.toString(),'undianAudienceScreen');}
