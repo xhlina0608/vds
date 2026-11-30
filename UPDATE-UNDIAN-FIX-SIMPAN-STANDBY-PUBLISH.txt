@@ -1,0 +1,9 @@
+PERBAIKAN UNDIAN 2026
+
+- Tombol Simpan hanya menyimpan data baris (termasuk jika nomor kupon/nama/nomor HP masih kosong). Tidak menerbitkan hasil ke layar penonton.
+- Tombol Tampilkan ke layar menyimpan data baris lalu menerbitkan snapshot hasil.
+- Tombol Mode Standby mengirim mode standby, mengosongkan judul/pemenang/kupon, menunggu publikasi Supabase selesai, lalu memuat layar penonton pada klik pertama.
+- Tidak ada perubahan SQL, RLS, project Supabase, atau interval polling. Publikasi tetap memakai satu baris undian_audience_publication dan Realtime yang sudah ada.
+- Nama hadiah tetap statis; animasi hanya pada nama pemenang/nomor kupon yang baru berubah.
+
+Deploy: upload isi ZIP ke repository VDS dengan mempertahankan folder undian/. Tidak perlu menjalankan SQL.
