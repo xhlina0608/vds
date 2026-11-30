@@ -114,12 +114,12 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
  .print-table td:nth-child(5){text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:6.8pt!important}
  .print-table col.no{width:7%}.print-table col.prize{width:25%}.print-table col.coupon{width:14%}.print-table col.winner{width:31%}.print-table col.phone{width:23%}
 
- /* VDS print layout: fixed A4 content box and consistent 40-row pages */
+ /* A4 portrait: let @page define the printable area, then center all content in it. */
  @page { size: A4 portrait; margin: 8mm 9mm; }
  html, body {
-   width: 192mm !important;
-   min-width: 192mm !important;
-   max-width: 192mm !important;
+   width: auto !important;
+   min-width: 0 !important;
+   max-width: none !important;
    margin: 0 !important;
    padding: 0 !important;
    background: #fff !important;
@@ -128,15 +128,19 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
  }
  #printRoot {
    display: block !important;
-   width: 192mm !important;
-   margin: 0 !important;
+   width: 100% !important;
+   max-width: 100% !important;
+   margin: 0 auto !important;
    padding: 0 !important;
    font-family: Arial, Helvetica, sans-serif !important;
  }
  .print-page {
    display: flex !important;
    flex-direction: column !important;
-   width: 192mm !important;
+   width: 100% !important;
+   max-width: 100% !important;
+   margin-left: auto !important;
+   margin-right: auto !important;
    height: 281mm !important;
    min-height: 281mm !important;
    max-height: 281mm !important;
@@ -852,53 +856,29 @@ async function loadCloud(){
     request(api('undian_audience_publication','select=payload&id=eq.1&limit=1'))
    ]);
 
-   // Merge rule: non-empty Supabase fields win; empty cloud fields never erase
-   // non-empty browser values. Local-only values are migrated to Supabase.
-   const localGroups=Array.isArray(localUndianSnapshot.groups)?localUndianSnapshot.groups:[];
-   const groupMap=new Map(localGroups.map(g=>[Number(g.id),g]));
-   for(const g of (cloudGroups||[]))groupMap.set(Number(g.id),{id:Number(g.id),name:g.name});
-   GROUPS=[...groupMap.values()].sort((a,b)=>a.id-b.id);
+   // Supabase is the single source of truth after VDS cloud initialization.
+   // Do NOT merge stale local winner/prize snapshots back into the cloud:
+   // doing so resurrected rows that an admin had deliberately deleted.
+   const cloudGroupRows=Array.isArray(cloudGroups)?cloudGroups:[];
+   GROUPS=cloudGroupRows.map(g=>({id:Number(g.id),name:String(g.name||'')})).filter(g=>Number.isFinite(g.id)).sort((a,b)=>a.id-b.id);
    if(!GROUPS.length)GROUPS=defaultGroups();
-   persistGroups();
-   const groupsToSave=GROUPS.map(g=>({id:Number(g.id),name:String(g.name||('Kelompok '+g.id))}));
-   if(groupsToSave.length){
-    await request(api('undian_prize_groups','on_conflict=id'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(groupsToSave)});
-   }
+   localStorage.setItem(GROUP_KEY,JSON.stringify(GROUPS));
 
-   const prizeMap=new Map((localUndianSnapshot.prizes||[]).map(p=>[Number(p.no),p]));
-   for(const p of (cloudPrizes||[]))prizeMap.set(Number(p.no),{no:Number(p.no),group:Number(p.group_id),prize:p.prize});
-   PRIZES=DEFAULT_PRIZES.map(def=>({...def,...(prizeMap.get(Number(def.no))||{})}));
-   // Keep any valid extra local/cloud rows without dropping them.
-   for(const [no,p] of prizeMap.entries())if(!PRIZES.some(x=>Number(x.no)===no))PRIZES.push({...p,no:Number(no),group:Number(p.group||1)});
+   const cloudPrizeMap=new Map((Array.isArray(cloudPrizes)?cloudPrizes:[]).map(p=>[Number(p.no),{no:Number(p.no),group:Number(p.group_id)||1,prize:String(p.prize||'')}]).filter(([no])=>Number.isFinite(no)));
+   PRIZES=DEFAULT_PRIZES.map(def=>({...def,...(cloudPrizeMap.get(Number(def.no))||{})}));
+   for(const [no,p] of cloudPrizeMap.entries())if(!PRIZES.some(x=>Number(x.no)===no))PRIZES.push({...p,no:Number(no)});
    PRIZES.sort((a,b)=>a.no-b.no);
-   persistPrizes();
-   const prizesToSave=PRIZES.map(p=>({no:Number(p.no),group_id:Number(p.group||1),prize:String(p.prize||'')}));
-   if(prizesToSave.length){
-    await request(api('undian_prizes','on_conflict=no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(prizesToSave)});
-   }
+   localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));
 
-   // Safe winner merge: blank cloud fields must NEVER erase non-empty local data.
-   // Cloud values replace local values only when the cloud field itself is non-empty.
-   const winnerMap={...(localUndianSnapshot.winners||{})};
-   for(const w of (cloudWinners||[])){
-    const no=Number(w.prize_no);
-    if(!Number.isFinite(no))continue;
-    const local=winnerMap[no]&&typeof winnerMap[no]==='object'?winnerMap[no]:{};
-    const cloud={coupon:String(w.coupon||'').trim(),name:String(w.winner_name||'').trim(),phone:String(w.phone||'').trim()};
-    winnerMap[no]={
-     coupon:cloud.coupon||local.coupon||'',
-     name:cloud.name||local.name||'',
-     phone:cloud.phone||local.phone||''
-    };
-   }
-   winners=winnerMap;
-   const winnersToSave=Object.entries(winners)
-    .filter(([no,w])=>Number.isFinite(Number(no))&&w&&typeof w==='object'&&(String(w.name||'').trim()||String(w.coupon||'').trim()||String(w.phone||'').trim()))
-    .map(([no,w])=>({prize_no:Number(no),coupon:w.coupon||'',winner_name:w.name||'',phone:w.phone||'',updated_by:userId,updated_at:new Date().toISOString()}));
-   if(winnersToSave.length){
-    await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(winnersToSave)});
+   // Empty cloud winner table means there are no saved winners. Never revive
+   // deleted entries from localStorage; local cache is only a display cache.
+   winners={};
+   for(const w of (Array.isArray(cloudWinners)?cloudWinners:[])){
+    const no=Number(w.prize_no);if(!Number.isFinite(no))continue;
+    winners[no]={coupon:String(w.coupon||''),name:String(w.winner_name||''),phone:String(w.phone||'')};
    }
    localStorage.setItem(STORE_KEY,JSON.stringify(winners));
+   refreshGroupSelects();render();$('logoutBtn')?.classList.add('hidden');
    if(pub?.[0]?.payload)localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(pub[0].payload));
    refreshGroupSelects();render();$('logoutBtn')?.classList.add('hidden');
   }
@@ -933,23 +913,25 @@ function applyPublication(payload){
  renderAudience();
 }
 async function saveRowCloud(no,d){
- const prize=PRIZES.find(x=>x.no===no);if(!prize)throw new Error('Data hadiah tidak ditemukan.');
- await request(api('undian_prizes','on_conflict=no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({no,group_id:d.group,prize:d.prize})});
- const previous=winners[no]&&typeof winners[no]==='object'?winners[no]:{};
- // Kolom input yang kosong tidak boleh menghapus nilai tersimpan secara tidak sengaja.
- // Penghapusan data pemenang harus melalui aksi Hapus yang eksplisit.
- const w={
-  coupon:String(d.coupon||'').trim()||String(previous.coupon||'').trim(),
-  name:String(d.name||'').trim()||String(previous.name||'').trim(),
-  phone:String(d.phone||'').trim()||String(previous.phone||'').trim()
- };
- if(!w.coupon&&!w.name&&!w.phone)throw new Error('Tidak ada data pemenang untuk disimpan.');
- winners[no]=w;
- await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:no,coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:new Date().toISOString()})});
- localStorage.setItem(STORE_KEY,JSON.stringify(winners));localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));render();
+ const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)throw new Error('Data hadiah tidak ditemukan.');
+ // Save prize fields and winner fields as the exact values currently in the form.
+ await request(api('undian_prizes','on_conflict=no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({no:Number(no),group_id:Number(d.group),prize:String(d.prize||'').trim()})});
+ prize.prize=String(d.prize||'').trim();prize.group=Number(d.group);
+ const w={coupon:String(d.coupon||'').trim(),name:String(d.name||'').trim(),phone:String(d.phone||'').trim()};
+ if(w.coupon||w.name||w.phone){
+  await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:Number(no),coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:new Date().toISOString()})});
+  winners[no]=w;
+ }else{
+  // Clearing all winner fields and pressing Simpan is an explicit delete.
+  await request(api('undian_winners','prize_no=eq.'+encodeURIComponent(no)),{method:'DELETE',headers:{Prefer:'return=minimal'}});
+  delete winners[no];
+ }
+ localStorage.setItem(STORE_KEY,JSON.stringify(winners));
+ localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));
+ render();
 }
 async function deleteRowCloud(no){
- await request(api('undian_winners','prize_no=eq.'+encodeURIComponent(no)),{method:'DELETE'});
+ await request(api('undian_winners','prize_no=eq.'+encodeURIComponent(no)),{method:'DELETE',headers:{Prefer:'return=minimal'}});
  delete winners[no];localStorage.setItem(STORE_KEY,JSON.stringify(winners));render();
 }
 window.saveAdminRow=async no=>{
