@@ -1,0 +1,8 @@
+V86 — MOBILE AUDIENCE BACKGROUND FIX
+
+- Added a dedicated portrait red/gold background for audience mode on phones.
+- Removed the desktop landscape artwork from the mobile viewport, preventing the baked-in headline and side decorations from being cropped.
+- Desktop/TV background remains unchanged.
+- No SQL, Supabase settings, tables, or publication logic changed.
+
+Upload the contents of this ZIP to the existing GitHub repository and redeploy Vercel.
