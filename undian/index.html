@@ -610,7 +610,7 @@ function renderAudience(){
  }
  $('audienceEntries').innerHTML=markup;
  const from=page*10+1,to=Math.min((page+1)*10,totalSlots);
- $('audienceStatus').textContent=totalSlots?`Pemenang ${from}–${to} · Terisi ${Math.min(all.length,to)} dari ${totalSlots}`:'Belum ada data hadiah untuk ditampilkan';
+ $('audienceStatus').textContent=totalSlots?`Pemenang ${from}–${to} · Terisi ${all.length} dari ${totalSlots}`:'Belum ada data hadiah untuk ditampilkan';
 }
 window.addEventListener('storage',e=>{
  if(audienceMode){
@@ -859,12 +859,16 @@ window.saveAndShowAudience=async no=>{
   if(hasWinnerInput)await saveRowCloud(no,d);
   const prize=PRIZES.find(x=>x.no===no);if(!prize)throw new Error('Data hadiah tidak ditemukan.');
   const key=String(prize.prize||'').trim();
-  const current=PRIZES.filter(p=>String(p.prize||'').trim()===key).sort((a,b)=>a.no-b.no).map(p=>({no:p.no,...(winners[p.no]||{})})).filter(x=>String(x.name||'').trim());
-  if(!current.length)throw new Error('Belum ada nama pemenang tersimpan untuk hadiah ini. Isi nama pemenang, tekan Simpan, lalu tampilkan ke layar.');
+  // Tampilkan tabel untuk semua nomor pada kelompok hadiah ini,
+  // termasuk slot yang belum memiliki pemenang (nama/kupon tetap kosong).
+  const slots=PRIZES.filter(p=>String(p.prize||'').trim()===key).sort((a,b)=>a.no-b.no)
+    .map(p=>({no:p.no,...(winners[p.no]||{})}));
+  if(!slots.length)throw new Error('Tidak ada nomor undian untuk hadiah ini.');
+  const current=slots.filter(x=>String(x.name||'').trim());
   const old=getAudienceState(),oldMap=old.publishedWinnersByPrize||{},prev=oldMap[key]||{};
   const revealNos=current.filter(x=>!prev[String(x.no)]||prev[String(x.no)].name!==x.name||prev[String(x.no)].coupon!==x.coupon).map(x=>x.no);
-  const published={};current.forEach(x=>published[String(x.no)]={name:x.name,coupon:x.coupon});
-  const payload={mode:'results',prize:prize.prize,page:Math.max(0,Math.floor(Math.max(0,current.length-1)/10)),revealNos,publishedWinnersByPrize:{...oldMap,[key]:published},prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:Object.fromEntries(current.map(x=>[x.no,{name:x.name,coupon:x.coupon,phone:''}]))};
+  const published={};slots.forEach(x=>published[String(x.no)]={name:String(x.name||''),coupon:String(x.coupon||'')});
+  const payload={mode:'results',prize:prize.prize,page:0,revealNos,publishedWinnersByPrize:{...oldMap,[key]:published},prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:Object.fromEntries(slots.map(x=>[x.no,{name:String(x.name||''),coupon:String(x.coupon||''),phone:''}]))};
   await publish(payload);
   const url=new URL(location.href);url.searchParams.set('mode','audience');window.open(url.toString(),'undianAudienceScreen');
  }catch(e){noticeVDS('Gagal menampilkan hasil: '+e.message);}
