@@ -595,13 +595,19 @@ if(audienceMode){renderAudience();document.title='Pengumuman Pemenang | Vihara D
    if(error)throw error;
    const uid=data.user?.id;
    if(!uid)throw new Error('Sesi VDS tidak valid.');
-   const {data:profile,error:pe}=await client.from('profiles').select('role,active').eq('id',uid).maybeSingle();
-   if(pe)throw pe;
-   if(!profile||profile.active!==true||!['admin','user'].includes(String(profile.role||'').toLowerCase()))throw new Error('Akun VDS tidak aktif atau tidak memiliki akses Undian.');
-   bridgeRole=String(profile.role).toLowerCase();
+   // VDS protects profiles through RLS; do not read profiles directly from the browser.
+   // Use the SECURITY DEFINER authorization helpers already installed by the Undian SQL.
+   const [{data:activeOk,error:activeErr},{data:adminOk,error:adminErr}]=await Promise.all([
+     client.rpc('undian_is_active_user'),
+     client.rpc('undian_is_admin')
+   ]);
+   if(activeErr)throw activeErr;
+   if(adminErr)throw adminErr;
+   if(activeOk!==true)throw new Error('Akun VDS tidak aktif atau tidak memiliki akses Undian.');
+   bridgeRole=adminOk===true?'admin':'user';
    if(data.session?.access_token){localStorage.setItem('vds_access_token',data.session.access_token);sessionStorage.setItem('vds_access_token',data.session.access_token);}
    if(data.session?.refresh_token)localStorage.setItem('vds_refresh_token',data.session.refresh_token);
-   isAdmin=true; // hak hapus tetap dibatasi RLS admin-only di database
+   isAdmin=(bridgeRole==='admin'); // UI dan RLS sama-sama membatasi aksi admin
    bridgeReady=true;
    return true;
  }
