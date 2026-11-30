@@ -612,7 +612,25 @@ function renderAudience(){
  const from=page*10+1,to=Math.min((page+1)*10,totalSlots);
  $('audienceStatus').textContent=totalSlots?`Pemenang ${from}–${to} · Terisi ${Math.min(all.length,to)} dari ${totalSlots}`:'Belum ada data hadiah untuk ditampilkan';
 }
-window.addEventListener('storage',e=>{if([STORE_KEY,PRIZE_KEY,GROUP_KEY,AUDIENCE_STATE_KEY].includes(e.key)){winners=loadWinners();PRIZES=loadPrizes();GROUPS=loadGroups();renderAudience();if(!audienceMode)render();}});
+window.addEventListener('storage',e=>{
+ if(audienceMode){
+  // Layar penonton hanya mengikuti snapshot publikasi, bukan data admin lokal.
+  if(e.key===AUDIENCE_STATE_KEY){
+   const state=getAudienceState();
+   if(Array.isArray(state.prizes)){
+    const byNo=new Map(state.prizes.map(x=>[Number(x.no),x]));
+    PRIZES=DEFAULT_PRIZES.map(x=>({...x,...(byNo.get(Number(x.no))||{})}));
+   }
+   winners=state.winners&&typeof state.winners==='object'?state.winners:{};
+   renderAudience();
+  }
+  return;
+ }
+ if([STORE_KEY,PRIZE_KEY,GROUP_KEY,AUDIENCE_STATE_KEY].includes(e.key)){
+  winners=loadWinners();PRIZES=loadPrizes();GROUPS=loadGroups();
+  renderAudience();render();
+ }
+});
 if(audienceMode){renderAudience();document.title='Pengumuman Pemenang | Vihara Dharma Shanti';}
 
 </script>
@@ -621,6 +639,7 @@ if(audienceMode){renderAudience();document.title='Pengumuman Pemenang | Vihara D
 <script id="undian-vds-cloud-layer">
 (()=>{
 'use strict';
+const UNDIAN_SYNC_FIX_VERSION='2026-11-30-audience-isolation-v2';
 const SB_URL='https://gmpedvbzmgrpwsgsyszj.supabase.co';
 const SB_KEY='sb_publishable_KGUwbiUBXU69OPMWn2Irgw_RnEc9Lqp';
 const audienceModeNow=new URLSearchParams(location.search).get('mode')==='audience';
@@ -784,20 +803,33 @@ async function loadCloud(){
 }
 function applyPublication(payload){
  if(!payload||typeof payload!=='object')payload={mode:'standby'};
- if(Array.isArray(payload.prizes)){
-  const byNo=new Map(payload.prizes.map(x=>[Number(x.no),x]));
-  PRIZES=DEFAULT_PRIZES.map(x=>({...x,...(byNo.get(x.no)||{})}));
+ // Data publikasi adalah snapshot terbatas untuk layar penonton.
+ // Jangan pernah menulis snapshot ini ke STORE_KEY / PRIZE_KEY karena
+ // kedua key tersebut adalah database lokal Admin yang dipakai bersama
+ // oleh semua tab pada origin yang sama.
+ if(audienceModeNow){
+  if(Array.isArray(payload.prizes)){
+   const byNo=new Map(payload.prizes.map(x=>[Number(x.no),x]));
+   PRIZES=DEFAULT_PRIZES.map(x=>({...x,...(byNo.get(Number(x.no))||{})}));
+  }
+  winners=payload.winners&&typeof payload.winners==='object'?payload.winners:{};
  }
- winners=payload.winners&&typeof payload.winners==='object'?payload.winners:{};
- localStorage.setItem(STORE_KEY,JSON.stringify(winners));
- localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));
  localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(payload));
  renderAudience();
 }
 async function saveRowCloud(no,d){
  const prize=PRIZES.find(x=>x.no===no);if(!prize)throw new Error('Data hadiah tidak ditemukan.');
  await request(api('undian_prizes','on_conflict=no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({no,group_id:d.group,prize:d.prize})});
- const w={coupon:d.coupon||'',name:d.name||'',phone:d.phone||''};winners[no]=w;
+ const previous=winners[no]&&typeof winners[no]==='object'?winners[no]:{};
+ // Kolom input yang kosong tidak boleh menghapus nilai tersimpan secara tidak sengaja.
+ // Penghapusan data pemenang harus melalui aksi Hapus yang eksplisit.
+ const w={
+  coupon:String(d.coupon||'').trim()||String(previous.coupon||'').trim(),
+  name:String(d.name||'').trim()||String(previous.name||'').trim(),
+  phone:String(d.phone||'').trim()||String(previous.phone||'').trim()
+ };
+ if(!w.coupon&&!w.name&&!w.phone)throw new Error('Tidak ada data pemenang untuk disimpan.');
+ winners[no]=w;
  await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:no,coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:new Date().toISOString()})});
  localStorage.setItem(STORE_KEY,JSON.stringify(winners));localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));render();
 }
