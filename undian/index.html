@@ -486,6 +486,8 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
 <div id="printRoot" aria-hidden="true"></div>
 <div id="audienceScreen" aria-label="Layar pengumuman pemenang"><div class="audience-canvas"><div class="audience-mobile-congrats" aria-hidden="true" style="display:none">Selamat kepada Pemenang</div><div class="audience-prize-title" id="audiencePrizeTitle">NAMA HADIAH</div><div id="audienceEntries"></div><div class="audience-status" id="audienceStatus"></div></div></div>
 <script>
+// Safe permission fallback for the first render, before the SSO layer loads.
+window.canUndian = window.canUndian || function(){ return false; };
 // Pengumuman penonton: data dibaca dari data admin yang sama di localStorage.
 const AUDIENCE_STATE_KEY='undian_vihara_2026_audience_state_v1';
 const audienceMode=new URLSearchParams(location.search).get('mode')==='audience';
@@ -772,6 +774,8 @@ const audienceModeNow=new URLSearchParams(location.search).get('mode')==='audien
 let token=localStorage.getItem('vds_access_token')||sessionStorage.getItem('vds_access_token')||'';
 let userId='',role='',undianPermissions={},cloudReady=false,cloudBusy=false,cloudClient=null;
 function canUndian(key){return role==='admin'||undianPermissions[key]===true;}
+// The original page renderer lives outside this IIFE; expose the authenticated checker globally.
+window.canUndian = canUndian;
 function canEditUndian(){return ['undianEditPrize','undianManageGroups','undianEditWinner'].some(canUndian);}
 function canUseUndianPanel(){return ['undianEditPrize','undianManageGroups','undianEditWinner','undianDeleteWinner','undianPublish','undianStandby','undianPrint','undianBackupExport','undianBackupRestore'].some(canUndian);}
 // Snapshot data already present in this browser BEFORE reading Supabase.
