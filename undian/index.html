@@ -329,7 +329,7 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
   }
   /* Judul ucapan mobile: satu elemen HTML, diposisikan di ruang kosong di bawah ornamen. */
   #audienceScreen .audience-mobile-congrats{
-    display:flex!important;position:absolute!important;z-index:5!important;left:7%!important;right:7%!important;top:20.5%!important;height:6.5%!important;
+    display:flex!important;position:absolute!important;z-index:5!important;left:7%!important;right:7%!important;top:24%!important;height:6.5%!important;
     align-items:center!important;justify-content:center!important;text-align:center!important;
     color:#fff8e9!important;font-family:Georgia,'Times New Roman',serif!important;font-style:italic!important;font-weight:800!important;
     font-size:clamp(20px,5.1vw,30px)!important;line-height:1.08!important;letter-spacing:0!important;
@@ -364,7 +364,7 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
 <div class="tablebox" id="tablebox"><table><thead id="tableHead"><tr><th>NO.</th><th>NAMA BARANG</th><th>NOMOR KUPON</th><th>NAMA PEMENANG</th><th>NO. HP</th><th class="adminCol hidden">STATUS / AKSI</th></tr></thead><tbody id="tbody"></tbody></table></div>
 
 </section><div class="footer">Data hadiah bersumber dari sheet FINAL · DATA UNDIAN 2026.xlsx<br>Vihara Dharma Shanti – Tanjung Batu Kundur</div></main>
-<div class="modalback hidden" id="loginModal"><div class="modal"><h2>Login Admin</h2><p>Masukkan PIN admin untuk mengelola data pemenang.</p><input id="pin" class="field" type="password" inputmode="numeric" placeholder="PIN admin"><div class="small">PIN awal: 2026 (silakan ubah pada pengaturan kode sebelum website dipublikasikan).</div><div class="modal-actions"><button class="btn light" id="cancelLogin">Batal</button><button class="btn" id="doLogin">Masuk</button></div></div></div>
+<div class="modalback hidden" id="loginModal"><div class="modal"><h2>Login Admin Undian</h2><p>Masuk menggunakan username dan password akun VDS.</p><label class="small" for="undianLoginUser">Username VDS</label><input id="undianLoginUser" class="field" type="text" autocomplete="username" placeholder="Masukkan username"><label class="small" for="undianLoginPass">Password</label><input id="undianLoginPass" class="field" type="password" autocomplete="current-password" placeholder="Masukkan password"><div class="small" id="undianLoginError" role="alert"></div><div class="modal-actions"><button class="btn light" id="cancelLogin" type="button">Batal</button><button class="btn" id="doLogin" type="button">Masuk</button></div></div></div>
 <div class="modalback hidden" id="editModal"><div class="modal"><h2 id="editTitle">Input Pemenang</h2><p id="editPrize"></p><div class="prize-edit-grid"><div><label class="small" for="prizeNameInput">Nama barang</label><input id="prizeNameInput" class="field" type="text" autocomplete="off" placeholder="Nama barang"></div><div><label class="small" for="prizeGroupInput">Kategori</label><select id="prizeGroupInput" class="field"></select></div></div><label class="small">Nomor kupon (angka saja)</label><input id="couponInput" class="field" type="text" inputmode="numeric" autocomplete="off" placeholder="Masukkan nomor kupon"><label class="small">Nama pemenang (otomatis HURUF KAPITAL)</label><input id="winnerInput" class="field" type="text" autocomplete="name" placeholder="Nama lengkap pemenang"><label class="small">Nomor HP (angka saja, opsional)</label><input id="phoneInput" class="field" type="text" inputmode="numeric" autocomplete="tel" placeholder="Contoh: 081122223333"><div class="modal-actions"><button class="btn danger" id="clearWinner">Kosongkan</button><button class="btn light" id="cancelEdit">Batal</button><button class="btn" id="saveWinner">Simpan</button></div></div></div>
 
 <div class="modalback hidden" id="categoryModal"><div class="modal"><h2>Kelola Nama Kelompok Hadiah</h2><p>Ubah nama kelompok yang sudah ada atau tambahkan kelompok hadiah baru. Perubahan nama akan berlaku pada semua hadiah dalam kelompok tersebut.</p><div class="category-add-row"><input id="newCategoryName" class="field" type="text" maxlength="60" placeholder="Nama kelompok baru"><button class="btn gold" id="addCategoryBtn" type="button">Tambah kategori</button></div><div class="small" id="categoryCountLabel"></div><div class="category-modal-list" id="categoryList"></div><div class="modal-actions"><button class="btn light" id="closeCategoryModal" type="button">Tutup</button></div></div></div>
@@ -621,6 +621,7 @@ if(audienceMode){renderAudience();document.title='Pengumuman Pemenang | Vihara D
 'use strict';
 const SB_URL='https://gmpedvbzmgrpwsgsyszj.supabase.co';
 const SB_KEY='sb_publishable_KGUwbiUBXU69OPMWn2Irgw_RnEc9Lqp';
+const VDS_API_URL=SB_URL+'/functions/v1/vds-api';
 const audienceModeNow=new URLSearchParams(location.search).get('mode')==='audience';
 let token=localStorage.getItem('vds_access_token')||sessionStorage.getItem('vds_access_token')||'';
 let userId='',role='',cloudReady=false,cloudBusy=false,cloudClient=null;
@@ -658,15 +659,16 @@ async function refreshTokenIfNeeded(){
 }
 async function authenticate(){
  if(audienceModeNow)return;
- if(!token)throw new Error('Sesi VDS tidak ditemukan. Login melalui VDS, lalu buka menu Undian 2026.');
+ if(!token)throw new Error('Silakan login menggunakan akun VDS untuk membuka Panel Admin Undian.');
  await refreshTokenIfNeeded();
  const auth=await request(SB_URL+'/auth/v1/user');
- if(!auth?.id)throw new Error('Sesi VDS tidak valid. Silakan login kembali melalui VDS.');
+ if(!auth?.id)throw new Error('Sesi VDS tidak valid. Silakan login kembali.');
  userId=auth.id;
- const rows=await request(api('profiles','select=id,role,active&id=eq.'+encodeURIComponent(userId)+'&limit=1'));
- const profile=rows?.[0];
- if(!profile||profile.active===false||!['admin','user'].includes(String(profile.role||'').toLowerCase()))throw new Error('Akun VDS tidak aktif atau tidak memiliki akses Undian. Hubungi Admin VDS.');
- role=String(profile.role).toLowerCase();isAdmin=true;
+ /* Gunakan RPC SECURITY DEFINER yang sudah disediakan migration Undian. Jangan membaca profiles langsung dari browser karena RLS VDS dapat menyembunyikan baris profil dari client. */
+ const active=await request(api('rpc/undian_is_active_user'),{method:'POST',body:'{}'});
+ if(active!==true)throw new Error('Akun VDS berhasil dikenali, tetapi status akun tidak aktif atau role bukan admin/user. Hubungi Admin VDS.');
+ const admin=await request(api('rpc/undian_is_admin'),{method:'POST',body:'{}'});
+ role=admin===true?'admin':'user';isAdmin=true;
  $('loginModal')?.classList.add('hidden');
  $('adminBtn')?.classList.add('hidden');
  $('logoutBtn')?.classList.remove('hidden');
@@ -752,18 +754,33 @@ window.openAudienceStandby=async()=>{
  catch(e){notice('Gagal mengaktifkan standby: '+e.message);}
 };
 window.openAudienceScreen=()=>{const url=new URL(location.href);url.searchParams.set('mode','audience');let win=window.open('','undianAudienceScreen');if(!win){alert('Izinkan pop-up untuk membuka layar penonton.');return;}try{if(!win.location.href||win.location.href==='about:blank')win.location.replace(url.toString());else win.focus();}catch(_){win.focus();}};
-// Override the legacy PIN modal: authentication is inherited from the VDS session.
-$('doLogin')?.addEventListener('click',e=>{e.preventDefault();notice('Login Undian mengikuti sesi VDS. Silakan buka melalui portal VDS.');});
-$('adminBtn')?.addEventListener('click',e=>{e.preventDefault();notice('Login Undian mengikuti sesi VDS. Buka melalui portal VDS.');});
-$('logoutBtn')?.addEventListener('click',()=>{notice('Untuk keluar, gunakan tombol Logout di website VDS.');});
-window.addEventListener('storage',e=>{if(e.key==='vds_access_token'&&e.newValue){token=e.newValue;if(!audienceModeNow)loadCloud();}});
-if(audienceModeNow){
- document.body.classList.add('audience-mode');
- loadCloud();
-}else{
- document.getElementById('loginModal')?.classList.add('hidden');
- loadCloud();
+// Login panel Undian memakai endpoint login resmi VDS (username/password), bukan PIN lokal dan bukan halaman audience.
+async function loginUndian(){
+ const username=$('undianLoginUser')?.value.trim()||'',password=$('undianLoginPass')?.value||'',err=$('undianLoginError'),btn=$('doLogin');
+ if(!username||!password){if(err)err.textContent='Masukkan username dan password VDS.';return;}
+ if(btn){btn.disabled=true;btn.textContent='MEMERIKSA…';}if(err)err.textContent='';
+ try{
+  const res=await fetch(VDS_API_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify({action:'login',username,password})});
+  const out=await res.json().catch(()=>({}));
+  if(!res.ok||out.error||!out.session?.access_token)throw new Error(out.error||'Login VDS gagal. Periksa username dan password.');
+  const session=out.session;token=session.access_token;
+  localStorage.setItem('vds_access_token',session.access_token);sessionStorage.setItem('vds_access_token',session.access_token);
+  if(session.refresh_token)localStorage.setItem('vds_refresh_token',session.refresh_token);
+  const expiresAt=Number(session.expires_at||0)*1000||Date.now()+Number(session.expires_in||3600)*1000;localStorage.setItem('vds_token_expires_at',String(expiresAt));
+  await authenticate();$('undianLoginPass').value='';await loadCloud();
+ }catch(e){if(err)err.textContent=e.message||'Login gagal.';else notice(e.message||'Login gagal.');}
+ finally{if(btn){btn.disabled=false;btn.textContent='Masuk';}}
 }
+$('doLogin')?.addEventListener('click',e=>{e.preventDefault();loginUndian();});
+$('undianLoginPass')?.addEventListener('keydown',e=>{if(e.key==='Enter')loginUndian();});
+$('undianLoginUser')?.addEventListener('keydown',e=>{if(e.key==='Enter')$('undianLoginPass')?.focus();});
+$('cancelLogin')?.addEventListener('click',()=>{$('loginModal')?.classList.add('hidden');});
+$('adminBtn')?.addEventListener('click',e=>{e.preventDefault();$('loginModal')?.classList.remove('hidden');$('undianLoginUser')?.focus();});
+$('logoutBtn')?.addEventListener('click',()=>{notice('Untuk keluar sepenuhnya, gunakan tombol Logout di website VDS.');});
+window.addEventListener('storage',e=>{if(e.key==='vds_access_token'&&e.newValue){token=e.newValue;if(!audienceModeNow)loadCloud();}});
+if(audienceModeNow){document.body.classList.add('audience-mode');loadCloud();}
+else if(token){$('loginModal')?.classList.add('hidden');loadCloud();}
+else{$('loginModal')?.classList.remove('hidden');$('adminBtn')?.classList.remove('hidden');}
 })();
 </script>
 

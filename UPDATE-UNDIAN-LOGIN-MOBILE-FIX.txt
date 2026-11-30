@@ -1,0 +1,15 @@
+UPDATE UNDIAN — LOGIN ADMIN + POSISI HEADER MOBILE
+
+PERBAIKAN:
+1. Halaman /undian/ adalah panel admin/pengelola, bukan halaman penonton. Tombol Login Admin sekarang membuka form username/password VDS.
+2. Login menggunakan endpoint resmi Edge Function vds-api dengan action login; tidak menggunakan PIN lokal. Sesi VDS disimpan pada key yang sama dengan portal VDS.
+3. Pemeriksaan akses memakai RPC undian_is_active_user dan undian_is_admin yang sudah tersedia di migration Undian. Ini menghindari pembacaan langsung public.profiles dari browser yang dapat dibatasi RLS. Akun yang tidak aktif atau bukan role admin/user tetap ditolak.
+4. Halaman penonton tetap terpisah di /undian/?mode=audience dan tetap anonim.
+5. Tulisan Selamat kepada Pemenang pada mobile diturunkan sedikit (top 20.5% menjadi 24%), tetap di atas nama hadiah.
+6. Tidak mengubah Supabase, SQL, data hadiah/pemenang, policy, maupun Edge Function.
+
+UPLOAD:
+Ekstrak ZIP. Upload isi folder vds-main ke root repository seperti struktur sebelumnya. Pastikan folder undian berisi index.html dan mobile-audience-background.jpg. Commit dan tunggu Vercel deploy.
+
+CATATAN:
+Login baru membutuhkan Edge Function vds-api yang sudah ada dan migration Undian yang sudah menyediakan RPC undian_is_active_user serta undian_is_admin. Tidak ada perubahan backend pada paket ini.
