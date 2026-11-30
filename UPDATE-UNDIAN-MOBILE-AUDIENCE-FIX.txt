@@ -1,0 +1,20 @@
+UPDATE UNDIAN — MOBILE AUDIENCE + ANIMATION + LOGIN FIX
+
+Isi perubahan:
+1. Nama barang/hadiah statis, tidak ikut animasi. Animasi reveal hanya untuk nama pemenang dan nomor kupon yang baru dipublikasikan.
+2. Layar audience portrait HP memakai background khusus mobile (mobile-audience-background.jpg), bukan artwork landscape desktop.
+3. Request data audience selalu memakai publishable/anon key dan tidak mengirim token login VDS yang mungkin tersimpan di browser penonton. Audience tetap tanpa login.
+4. Layout audience HP portrait menggunakan kanvas penuh layar dan susunan tabel vertikal yang responsif.
+
+CARA UPLOAD:
+- Backup repository GitHub terlebih dahulu.
+- Upload isi folder vds-main ke root repository GitHub (jangan upload folder vds-main sebagai folder tambahan).
+- Pastikan folder undian/ berisi index.html DAN mobile-audience-background.jpg.
+- Commit ke branch main dan tunggu Vercel selesai deploy.
+- Buka https://vds.onesolution.my.id/undian/?mode=audience dari HP. Tutup tab lama lalu buka ulang / refresh.
+
+CATATAN:
+- File ini tidak mengubah SQL, tabel, data undian, maupun Edge Function.
+- Perbaikan audience anonim memerlukan policy SELECT publik pada tabel undian_audience_publication untuk anon. Jika tabel tersebut belum memiliki policy publik, audience akan gagal memuat data (tetapi tidak akan meminta login).
+- Status login admin tetap memakai sesi VDS yang sama pada origin/domain yang sama. Jika admin masih mendapat pesan akun tidak aktif/tidak memiliki akses, periksa public.profiles untuk auth user ID yang sedang login (role admin/user dan active=true).
+- Pemeriksaan dilakukan secara statis; koneksi ke Supabase produksi dan pengujian browser langsung tidak dilakukan.

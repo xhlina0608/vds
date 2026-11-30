@@ -278,7 +278,7 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
   0% { opacity:0; transform:translateX(-26px) scale(.985); }
   100% { opacity:1; transform:translateX(0) scale(1); }
 }
-.audience-prize-banner { animation:audiencePrizeIn .75s cubic-bezier(.2,.8,.2,1) both; }
+.audience-prize-banner { animation:none !important; opacity:1 !important; transform:none !important; filter:none !important; }
 .audience-table { animation:audienceTableIn .7s cubic-bezier(.2,.8,.2,1) both; }
 .audience-row { animation:audienceRowIn .48s ease-out both; }
 .audience-row:nth-of-type(2) { animation-delay:.10s; }
@@ -316,6 +316,42 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
   .audience-row .aud-name,
   .audience-row .aud-coupon,.audience-row .aud-name { animation:none !important; opacity:1; }
 }
+
+/* V87 FIX: mobile portrait audience artwork + stable prize label */
+@media (max-width: 700px) and (orientation: portrait){
+  html,body.audience-mode{width:100%;height:100%;min-height:100%;margin:0!important;overflow:hidden!important;background:#170300!important}
+  #audienceScreen{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100svh!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;background:#170300!important;overflow:hidden!important}
+  #audienceScreen .audience-canvas{
+    width:100vw!important;height:100dvh!important;min-height:100svh!important;max-width:none!important;max-height:none!important;
+    aspect-ratio:auto!important;flex:none!important;
+    background-image:url('mobile-audience-background.jpg')!important;background-size:100% 100%!important;
+    background-position:center center!important;background-repeat:no-repeat!important;
+  }
+  #audienceScreen .audience-mobile-congrats{
+    display:flex!important;position:absolute!important;z-index:5!important;left:5%!important;right:5%!important;top:7%!important;height:7%!important;
+    align-items:center!important;justify-content:center!important;text-align:center!important;
+    color:#fff8e9!important;font-family:Georgia,'Times New Roman',serif!important;font-style:italic!important;font-weight:900!important;
+    font-size:clamp(23px,6vw,36px)!important;line-height:1.05!important;letter-spacing:-.5px!important;
+    -webkit-text-stroke:.6px #790000!important;text-shadow:0 3px 0 #760000,0 5px 8px rgba(35,0,0,.9),0 0 13px #ffb52e!important;
+    pointer-events:none!important;
+  }
+  #audienceScreen .audience-prize-title{display:none!important}
+  #audienceScreen #audienceEntries{left:4%!important;right:4%!important;top:20%!important;height:61%!important;display:flex!important;flex-direction:column!important;gap:2%!important;transform:none!important}
+  #audienceScreen .audience-prize-banner{flex:0 0 auto!important;width:100%!important;max-width:100%!important;padding:1.5% 2%!important;
+    font-size:clamp(17px,4.6vw,27px)!important;line-height:1.12!important;animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+  #audienceScreen .audience-tables{flex:1 1 auto!important;min-height:0!important;width:100%!important;display:flex!important;flex-direction:column!important;gap:2%!important}
+  #audienceScreen .audience-table{width:100%!important;min-height:0!important;flex:1 1 0!important;padding:1.5%!important;gap:1%!important;
+    grid-template-rows:12% repeat(5,minmax(0,1fr))!important;border-width:2px!important;border-radius:14px!important}
+  #audienceScreen .audience-table-head,#audienceScreen .audience-row{min-height:0!important;font-size:clamp(11px,3.1vw,16px)!important}
+  #audienceScreen .audience-row .aud-name,#audienceScreen .audience-row .aud-coupon{font-size:1em!important;overflow-wrap:anywhere!important;white-space:normal!important;text-align:center!important}
+  #audienceScreen .audience-canvas.single-mode #audienceEntries{left:5%!important;right:5%!important;top:50%!important;height:auto!important;transform:translateY(-50%)!important;display:flex!important}
+  #audienceScreen .audience-canvas.single-mode .audience-prize-banner{margin-bottom:2%!important}
+  #audienceScreen .audience-canvas.single-mode .audience-table{width:100%!important;height:auto!important;max-height:46dvh!important;flex:none!important;
+    grid-template-rows:clamp(42px,9vw,56px) repeat(var(--winner-count),minmax(48px,9.5vh))!important;gap:5px!important;padding:10px!important}
+  #audienceScreen .audience-canvas.single-mode .audience-row{font-size:clamp(14px,4vw,21px)!important}
+}
+/* The prize name is informational, not a reveal animation. */
+.audience-prize-banner{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
 </style><!-- V74: restored original canvas background from V62 -->\n</head><body>
 <header class="hero"><div class="seal">✦</div><div class="eyebrow">VIHARA DHARMA SHANTI</div><h1>Hasil Undian Sumbangan Berhadiah</h1><p>Tanjung Batu Kundur · Tahun 2026</p></header>
 <main class="wrap"><section class="panel">
