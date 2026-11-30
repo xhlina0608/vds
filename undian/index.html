@@ -869,8 +869,9 @@ window.saveAndShowAudience=async no=>{
   const revealNos=current.filter(x=>!prev[String(x.no)]||prev[String(x.no)].name!==x.name||prev[String(x.no)].coupon!==x.coupon).map(x=>x.no);
   const published={};slots.forEach(x=>published[String(x.no)]={name:String(x.name||''),coupon:String(x.coupon||'')});
   const payload={mode:'results',prize:prize.prize,page:0,revealNos,publishedWinnersByPrize:{...oldMap,[key]:published},prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:Object.fromEntries(slots.map(x=>[x.no,{name:String(x.name||''),coupon:String(x.coupon||''),phone:''}]))};
+  // Cukup publikasikan snapshot ke layar penonton yang sudah dibuka.
+  // Jangan membuka tab baru dari tombol Tampilkan ke layar.
   await publish(payload);
-  const url=new URL(location.href);url.searchParams.set('mode','audience');window.open(url.toString(),'undianAudienceScreen');
  }catch(e){noticeVDS('Gagal menampilkan hasil: '+e.message);}
 };
 window.deleteUndianWinner=async no=>{try{await deleteRowCloud(no);noticeVDS('Data pemenang berhasil dihapus.');}catch(e){noticeVDS('Gagal menghapus data: '+e.message);}};
