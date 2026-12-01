@@ -960,6 +960,21 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
  #audienceScreen .audience-group-rows-board{height:min(calc(12vh + var(--group-row-count)*4.4vh),62vh)!important;min-height:105px!important}
 }
 
+/* 2–4 hadiah: satu tabel dengan kolom Hadiah | Nama Pemenang | Nomor Kupon. */
+#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,
+#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{
+  grid-template-columns:minmax(0,.78fr) minmax(0,1.55fr) minmax(0,1fr)!important;
+}
+#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-prize{
+  font-weight:900!important;text-align:center!important;color:#8b1000!important;
+}
+@media(max-width:700px){
+  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,
+  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{
+    grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) minmax(0,.9fr)!important;
+  }
+}
+
 </style><!-- V74: restored original canvas background from V62 --></head><body>
 <header class="hero"><div class="eyebrow">VIHARA DHARMA SHANTI</div><h1>Hasil Undian Sumbangan Berhadiah</h1><p>Tanjung Batu Kundur · Tahun 2026</p></header>
 <main class="wrap"><section class="panel">
@@ -1892,19 +1907,3 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
 
 </style>
 </body></html>
-
-/* 2–4 hadiah: satu tabel dengan kolom Hadiah | Nama Pemenang | Nomor Kupon. */
-#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,
-#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{
-  grid-template-columns:minmax(0,.78fr) minmax(0,1.55fr) minmax(0,1fr)!important;
-}
-#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-prize{
-  font-weight:900!important;text-align:center!important;color:#8b1000!important;
-}
-@media(max-width:700px){
-  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,
-  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{
-    grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) minmax(0,.9fr)!important;
-  }
-}
-
