@@ -714,13 +714,101 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
   #audienceScreen .audience-canvas.single-winner .audience-row { font-size:clamp(17px,4.6vw,26px)!important; }
 }
 
+
+/* VDS GROUP ANNOUNCEMENT: render several prize tables from one configured group. */
+#audienceScreen .audience-group-grid.count-1{height:min(36vh,340px);flex:0 1 auto;align-self:center;place-items:stretch}
+#audienceScreen .audience-group-grid.count-1 .audience-group-card{height:100%}
+#audienceScreen .audience-group-grid.count-2{height:min(54vh,520px);flex:0 1 auto;align-self:center}
+@media (orientation:portrait) and (max-width:900px){
+ #audienceScreen .audience-group-grid.count-1{height:min(30dvh,250px)}
+ #audienceScreen .audience-group-grid.count-2{height:min(50dvh,470px)}
+}
+
+#audienceScreen .audience-canvas.group-mode #audienceEntries{
+  left:5%!important;right:5%!important;top:17%!important;height:70%!important;
+  display:flex!important;flex-direction:column!important;gap:1.4%!important;
+  transform:none!important;min-height:0!important;
+}
+#audienceScreen .audience-group-heading{
+  flex:0 0 auto;text-align:center;color:#fff7df;font-weight:900;
+  font-size:clamp(15px,2.1vw,34px);line-height:1.08;
+  text-shadow:0 2px 0 #650000,0 4px 10px #300000;
+  padding:.35em .8em;border:2px solid #ffd24a;border-radius:999px;
+  background:linear-gradient(180deg,#b50900,#690000);
+  max-width:80%;align-self:center;
+}
+#audienceScreen .audience-group-grid{
+  flex:1 1 auto;min-height:0;display:grid;gap:1.6%;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr));
+}
+#audienceScreen .audience-group-grid.count-1{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#audienceScreen .audience-group-grid.count-2{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+#audienceScreen .audience-group-card{
+  min-width:0;min-height:0;display:flex;flex-direction:column;gap:5px;
+  padding:clamp(6px,1.1%,14px);border:2px solid #ffd04a;border-radius:clamp(12px,1.5vw,24px);
+  background:linear-gradient(145deg,rgba(255,248,211,.97),rgba(255,211,89,.96));
+  box-shadow:0 4px 18px #39000070;overflow:hidden;
+}
+#audienceScreen .audience-group-prize{
+  flex:0 0 auto;text-align:center;color:#fff8e8;font-weight:900;
+  font-size:clamp(10px,1.45vw,23px);line-height:1.08;
+  padding:.42em .65em;border-radius:999px;background:linear-gradient(180deg,#c10a00,#680000);
+  overflow-wrap:anywhere;
+}
+#audienceScreen .audience-group-table{
+  flex:1 1 auto;min-height:0;display:grid;
+  grid-template-rows:clamp(26px,3.1vh,38px) repeat(var(--slot-count,1),minmax(0,1fr));
+  align-content:stretch;gap:3px;
+}
+#audienceScreen .audience-group-head,#audienceScreen .audience-group-row{
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
+  align-items:center;min-height:0;text-align:center;
+}
+#audienceScreen .audience-group-head{
+  background:#8e0800;color:#fff8e8;border-radius:999px;
+  font-size:clamp(9px,1.15vw,18px);font-weight:850;padding:4px 3px;
+}
+#audienceScreen .audience-group-row{
+  border:1px solid #bd9141;border-radius:12px;background:rgba(255,255,255,.48);
+  color:#4a210c;font-size:clamp(10px,1.3vw,21px);font-weight:850;overflow:hidden;
+}
+#audienceScreen .audience-group-row span{min-width:0;padding:3px 5px;overflow-wrap:anywhere;word-break:normal}
+#audienceScreen .audience-group-coupon{height:100%;display:flex;align-items:center;justify-content:center;border-left:2px solid #8b3b12}
+#audienceScreen .audience-group-grid.count-1 .audience-group-card{width:min(86%,100%);justify-self:center}
+#audienceScreen .audience-group-grid.count-1 .audience-group-prize{font-size:clamp(16px,2.3vw,34px)}
+#audienceScreen .audience-group-grid.count-1 .audience-group-head{font-size:clamp(13px,1.8vw,24px)}
+#audienceScreen .audience-group-grid.count-1 .audience-group-row{font-size:clamp(14px,2vw,30px)}
+@media (orientation:portrait) and (max-width:900px){
+  #audienceScreen .audience-canvas.group-mode #audienceEntries{
+    left:4%!important;right:4%!important;top:17%!important;height:72%!important;gap:1.3%!important;
+  }
+  #audienceScreen .audience-group-heading{max-width:92%;font-size:clamp(14px,4vw,20px);padding:.38em .8em}
+  #audienceScreen .audience-group-grid{gap:1.5%;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+  #audienceScreen .audience-group-card{padding:5px;gap:4px;border-width:1.5px;border-radius:12px}
+  #audienceScreen .audience-group-prize{font-size:clamp(9px,2.7vw,13px);padding:.45em .35em}
+  #audienceScreen .audience-group-table{grid-template-rows:clamp(25px,6.4vw,34px) repeat(var(--slot-count,1),minmax(0,1fr));gap:2px}
+  #audienceScreen .audience-group-head{font-size:clamp(8px,2.25vw,11px);line-height:1.05}
+  #audienceScreen .audience-group-row{font-size:clamp(9px,2.5vw,13px);border-radius:7px}
+  #audienceScreen .audience-group-row span{padding:2px 3px}
+  #audienceScreen .audience-group-grid.count-1{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  #audienceScreen .audience-group-grid.count-1 .audience-group-card{width:92%}
+  #audienceScreen .audience-group-grid.count-1 .audience-group-prize{font-size:clamp(17px,4.5vw,25px)}
+  #audienceScreen .audience-group-grid.count-1 .audience-group-head{font-size:clamp(13px,3.6vw,18px)}
+  #audienceScreen .audience-group-grid.count-1 .audience-group-row{font-size:clamp(14px,3.9vw,21px)}
+}
+@media (orientation:landscape) and (min-aspect-ratio:4/3){
+  #audienceScreen .audience-canvas.group-mode #audienceEntries{left:7%!important;right:7%!important;top:16%!important;height:70%!important}
+  #audienceScreen .audience-group-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+}
+
 </style><!-- V74: restored original canvas background from V62 --></head><body>
 <header class="hero"><div class="eyebrow">VIHARA DHARMA SHANTI</div><h1>Hasil Undian Sumbangan Berhadiah</h1><p>Tanjung Batu Kundur · Tahun 2026</p></header>
 <main class="wrap"><section class="panel">
 <div class="top-actions"><div class="top-title"><strong>Daftar Hadiah & Pemenang</strong><div class="small" id="viewLabel">Informasi hasil undian</div></div><div class="admin-tools"><button class="btn light" id="adminBtn">Login Admin</button></div><div class="admin-tools backup-tools-top hidden" id="backupTools"><button class="btn light" id="exportBtn">Unduh backup data</button><label class="btn light" for="importFile">Pulihkan backup</label><input id="importFile" type="file" accept="application/json" class="hidden"><button class="btn gold" id="printBtn">Export PDF / Cetak</button><button class="btn light" id="standbyAudienceBtn" type="button" onclick="openAudienceStandby()">Mode Background / Standby</button><button class="btn light" id="openAudienceBtn" type="button" onclick="openAudienceScreen()">Lihat layar penonton</button><button class="btn light" id="logoutBtn">Keluar Admin</button></div></div>
 <div class="stats"><div class="stat"><b>120</b><span>Nomor undian</span></div><div class="stat"><b id="groupCount">15</b><span>Kelompok hadiah</span></div><div class="stat"><b id="winnerCount">0</b><span>Pemenang terinput</span></div></div>
 <div id="adminNotice" class="notice hidden">Mode admin aktif. Daftar barang diurutkan dari nomor 120 ke 001. Edit langsung pada tabel dan tekan Simpan pada baris yang diubah. Gunakan scroll halaman browser untuk melihat seluruh daftar.</div>
-<div class="toolbar"><input id="search" class="field" placeholder="Cari nama barang, nomor kupon, atau pemenang…"><select id="group"><option value="">Semua kelompok</option></select><div class="category-manage-bar" id="categoryManageBar"><button class="btn light" id="manageCategoriesBtn" type="button">＋ Kelola nama kelompok</button></div><button class="btn" id="reset">Reset filter</button></div>
+<div class="toolbar"><input id="search" class="field" placeholder="Cari nama barang, nomor kupon, atau pemenang…"><select id="group"><option value="">Semua kelompok</option></select><button class="btn gold hidden" id="publishGroupBtn" type="button">Tampilkan kelompok ke layar</button><div class="category-manage-bar" id="categoryManageBar"><button class="btn light" id="manageCategoriesBtn" type="button">＋ Kelola nama kelompok</button></div><button class="btn" id="reset">Reset filter</button></div>
 <div class="status" id="status">Menampilkan 120 dari 120 data</div>
 <div class="tablebox" id="tablebox"><table><thead id="tableHead"><tr><th>NO.</th><th>NAMA BARANG</th><th>NOMOR KUPON</th><th>NAMA PEMENANG</th><th>NO. HP</th><th class="adminCol hidden">STATUS / AKSI</th></tr></thead><tbody id="tbody"></tbody></table></div>
 
@@ -797,6 +885,7 @@ function render(){
  $('printBtn').classList.toggle('hidden',!canUndian('undianPrint'));
  $('standbyAudienceBtn').classList.toggle('hidden',!canUndian('undianStandby'));
  $('openAudienceBtn').classList.toggle('hidden',!canUndian('undianView'));
+ $('publishGroupBtn')?.classList.toggle('hidden',!(isAdmin&&canUndian('undianPublish')&&Boolean($('group').value)));
  $('adminBtn').classList.add('hidden');$('logoutBtn').classList.toggle('hidden',true);
 }
 
@@ -928,7 +1017,7 @@ function renderAudience(){
  const state=getAudienceState();
  const canvas=document.querySelector('.audience-canvas');
  if(!state.mode || state.mode==='blank'){
-   canvas.classList.remove('audience-standby','audience-results','single-mode','single-winner');
+   canvas.classList.remove('audience-standby','audience-results','single-mode','single-winner','group-mode');
    $('audiencePrizeTitle').innerHTML='';
    $('audienceEntries').innerHTML='';
    $('audienceStatus').textContent='';
@@ -940,18 +1029,42 @@ function renderAudience(){
    $('audiencePrizeTitle').innerHTML='';
    $('audienceEntries').innerHTML='';
    $('audienceStatus').textContent='';
-   canvas.classList.remove('single-mode','single-winner');
+   canvas.classList.remove('single-mode','single-winner','group-mode');
    return;
  }
  if(state.mode!=='results'){
-   canvas.classList.remove('audience-standby','audience-results','single-mode','single-winner');
+   canvas.classList.remove('audience-standby','audience-results','single-mode','single-winner','group-mode');
    $('audiencePrizeTitle').innerHTML='';
    $('audienceEntries').innerHTML='';
    $('audienceStatus').textContent='';
    return;
  }
  canvas.classList.remove('audience-standby');
+
  canvas.classList.add('audience-results');
+ canvas.classList.remove('single-mode','single-winner','group-mode');
+ if(Array.isArray(state.items)){
+   canvas.classList.add('group-mode');
+   const groupTitle=state.groupName||('Kelompok '+(state.groupId||''));
+   const cards=state.items;
+   const makeGroupCard=item=>{
+     const slots=Array.isArray(item.slots)?item.slots:[];
+     let rows='';
+     slots.forEach(w=>{
+       const isNew=(state.revealNos||[]).includes(Number(w.no));
+       rows+=`<div class="audience-group-row"><span class="audience-group-name ${isNew?'is-new-reveal':''}">${esc(w.name||'')}</span><span class="audience-group-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span></div>`;
+     });
+     if(!slots.length) rows='<div class="audience-group-row"><span class="audience-group-name"></span><span class="audience-group-coupon"></span></div>';
+     return `<section class="audience-group-card"><div class="audience-group-prize">${esc(item.label||'NAMA HADIAH')}</div><div class="audience-group-table" style="--slot-count:${Math.max(1,slots.length)}"><div class="audience-group-head"><span>Nama Pemenang</span><span>Nomor Kupon</span></div>${rows}</div></section>`;
+   };
+   $('audiencePrizeTitle').innerHTML='';
+   $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div><div class="audience-group-grid count-${Math.min(cards.length,4)}">${cards.map(makeGroupCard).join('')}</div>`;
+   const totalSlots=cards.reduce((sum,item)=>sum+(item.slots||[]).length,0);
+   const filled=cards.reduce((sum,item)=>sum+(item.slots||[]).filter(w=>String(w.name||'').trim()).length,0);
+   $('audienceStatus').textContent=`${cards.length} jenis hadiah · ${filled} dari ${totalSlots} pemenang terisi`;
+   return;
+ }
+ canvas.classList.remove('group-mode');
  const prize=state.prize||'',all=winnersForPrize(prize);
  const totalSlots=PRIZES.filter(p=>String(p.prize||'').trim()===String(prize||'').trim()).length;
  const pages=Math.max(1,Math.ceil(totalSlots/10));
@@ -1230,6 +1343,42 @@ window.saveAndShowAudience=async no=>{
   await publish(payload);
  }catch(e){noticeVDS('Gagal menampilkan hasil: '+e.message);}
 };
+
+window.publishSelectedGroupAudience=async()=>{
+ if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
+ try{
+   const groupId=Number(document.getElementById('group')?.value||0);
+   if(!groupId)throw new Error('Pilih kelompok hadiah terlebih dahulu pada filter kelompok.');
+   const groupName=(GROUPS.find(g=>Number(g.id)===groupId)||{}).name||('Kelompok '+groupId);
+   const groupPrizes=PRIZES.filter(p=>Number(p.group)===groupId).sort((a,b)=>a.no-b.no);
+   if(!groupPrizes.length)throw new Error('Kelompok ini belum memiliki barang.');
+   const byLabel=new Map();
+   groupPrizes.forEach(p=>{
+     const label=String(p.prize||'').trim()||'NAMA HADIAH';
+     if(!byLabel.has(label))byLabel.set(label,[]);
+     byLabel.get(label).push(p);
+   });
+   const old=getAudienceState(),oldMap=old.publishedWinnersByPrize||{},revealNos=[],publishedWinnersByPrize={...oldMap},allWinners={};
+   const items=[...byLabel.entries()].map(([label,prizes])=>{
+     const key=`group-${groupId}::${label}`;
+     const slots=prizes.map(p=>({no:Number(p.no),...(winners[p.no]||{})}));
+     const previous=oldMap[key]||{};
+     const published={};
+     slots.forEach(w=>{
+       const current={name:String(w.name||''),coupon:String(w.coupon||'')};
+       const prev=previous[String(w.no)];
+       if(current.name&&(!prev||prev.name!==current.name||prev.coupon!==current.coupon))revealNos.push(Number(w.no));
+       published[String(w.no)]=current;
+       allWinners[String(w.no)]={name:current.name,coupon:current.coupon,phone:''};
+     });
+     publishedWinnersByPrize[key]=published;
+     return {key,label,slots:slots.map(w=>({no:Number(w.no),name:String(w.name||''),coupon:String(w.coupon||'')}))};
+   });
+   const payload={mode:'results',groupId,groupName,items,revealNos,publishedWinnersByPrize,prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:allWinners};
+   await publish(payload);
+ }catch(e){noticeVDS('Gagal menampilkan kelompok: '+e.message);}
+};
+document.getElementById('publishGroupBtn')?.addEventListener('click',()=>window.publishSelectedGroupAudience());
 window.deleteUndianWinner=async no=>{if(!canUndian('undianDeleteWinner')){noticeVDS('Akses hapus pemenang belum diberikan.');return;}try{await deleteRowCloud(no);noticeVDS('Data pemenang berhasil dihapus.');}catch(e){noticeVDS('Gagal menghapus data: '+e.message);}};
 window.publishAudience=async()=>{
  if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
