@@ -802,6 +802,83 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
   #audienceScreen .audience-group-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
 }
 
+
+/* VDS GROUP DISPLAY SIZING UPDATE
+   1 table retains its original size. 2-4 tables adapt to the screen:
+   landscape uses 2/3/4 equal columns; portrait stacks them vertically.
+   5 and 10 table layouts retain the existing styling. */
+@media (orientation:landscape) {
+  #audienceScreen .audience-group-grid.count-2,
+  #audienceScreen .audience-group-grid.count-3,
+  #audienceScreen .audience-group-grid.count-4 {
+    width:100%; height:auto; min-height:0; flex:1 1 auto;
+    align-self:stretch; grid-template-rows:minmax(0,1fr);
+  }
+  #audienceScreen .audience-group-grid.count-2 {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #audienceScreen .audience-group-grid.count-3 {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  #audienceScreen .audience-group-grid.count-4 {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  #audienceScreen .audience-group-grid.count-2 .audience-group-card,
+  #audienceScreen .audience-group-grid.count-3 .audience-group-card,
+  #audienceScreen .audience-group-grid.count-4 .audience-group-card {
+    width:100%; height:100%; min-width:0;
+  }
+  #audienceScreen .audience-group-grid.count-3 .audience-group-prize,
+  #audienceScreen .audience-group-grid.count-4 .audience-group-prize {
+    font-size:clamp(9px,1.05vw,19px);
+  }
+  #audienceScreen .audience-group-grid.count-3 .audience-group-head,
+  #audienceScreen .audience-group-grid.count-4 .audience-group-head {
+    font-size:clamp(8px,.9vw,15px);
+  }
+  #audienceScreen .audience-group-grid.count-3 .audience-group-row,
+  #audienceScreen .audience-group-grid.count-4 .audience-group-row {
+    font-size:clamp(9px,1vw,17px);
+  }
+}
+@media (orientation:portrait) {
+  #audienceScreen .audience-group-grid.count-2,
+  #audienceScreen .audience-group-grid.count-3,
+  #audienceScreen .audience-group-grid.count-4 {
+    width:100%; height:auto; min-height:0; flex:1 1 auto;
+    align-self:stretch;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:repeat(var(--group-card-count,2),minmax(0,1fr));
+    gap:1.2%;
+  }
+  #audienceScreen .audience-group-grid.count-2 .audience-group-card,
+  #audienceScreen .audience-group-grid.count-3 .audience-group-card,
+  #audienceScreen .audience-group-grid.count-4 .audience-group-card {
+    width:100%; height:100%; min-width:0; min-height:0;
+    padding:clamp(4px,1.1vw,9px); gap:clamp(2px,.6vw,5px);
+  }
+  #audienceScreen .audience-group-grid.count-2 .audience-group-prize,
+  #audienceScreen .audience-group-grid.count-3 .audience-group-prize,
+  #audienceScreen .audience-group-grid.count-4 .audience-group-prize {
+    font-size:clamp(10px,2.8vw,17px);
+  }
+  #audienceScreen .audience-group-grid.count-2 .audience-group-head,
+  #audienceScreen .audience-group-grid.count-3 .audience-group-head,
+  #audienceScreen .audience-group-grid.count-4 .audience-group-head {
+    font-size:clamp(9px,2.3vw,14px);
+  }
+  #audienceScreen .audience-group-grid.count-2 .audience-group-row,
+  #audienceScreen .audience-group-grid.count-3 .audience-group-row,
+  #audienceScreen .audience-group-grid.count-4 .audience-group-row {
+    font-size:clamp(10px,2.5vw,15px);
+  }
+}
+@media (min-width:901px) and (orientation:landscape) {
+  #audienceScreen .audience-canvas.group-mode #audienceEntries {
+    left:5%!important; right:5%!important; top:17%!important; height:70%!important;
+  }
+}
+
 </style><!-- V74: restored original canvas background from V62 --></head><body>
 <header class="hero"><div class="eyebrow">VIHARA DHARMA SHANTI</div><h1>Hasil Undian Sumbangan Berhadiah</h1><p>Tanjung Batu Kundur · Tahun 2026</p></header>
 <main class="wrap"><section class="panel">
@@ -1058,7 +1135,7 @@ function renderAudience(){
      return `<section class="audience-group-card"><div class="audience-group-prize">${esc(item.label||'NAMA HADIAH')}</div><div class="audience-group-table" style="--slot-count:${Math.max(1,slots.length)}"><div class="audience-group-head"><span>Nama Pemenang</span><span>Nomor Kupon</span></div>${rows}</div></section>`;
    };
    $('audiencePrizeTitle').innerHTML='';
-   $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div><div class="audience-group-grid count-${Math.min(cards.length,4)}">${cards.map(makeGroupCard).join('')}</div>`;
+   $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div><div class="audience-group-grid count-${Math.min(cards.length,4)}" style="--group-card-count:${cards.length}">${cards.map(makeGroupCard).join('')}</div>`;
    const totalSlots=cards.reduce((sum,item)=>sum+(item.slots||[]).length,0);
    const filled=cards.reduce((sum,item)=>sum+(item.slots||[]).filter(w=>String(w.name||'').trim()).length,0);
    $('audienceStatus').textContent=`${cards.length} jenis hadiah · ${filled} dari ${totalSlots} pemenang terisi`;
@@ -1352,16 +1429,13 @@ window.publishSelectedGroupAudience=async()=>{
    const groupName=(GROUPS.find(g=>Number(g.id)===groupId)||{}).name||('Kelompok '+groupId);
    const groupPrizes=PRIZES.filter(p=>Number(p.group)===groupId).sort((a,b)=>a.no-b.no);
    if(!groupPrizes.length)throw new Error('Kelompok ini belum memiliki barang.');
-   const byLabel=new Map();
-   groupPrizes.forEach(p=>{
-     const label=String(p.prize||'').trim()||'NAMA HADIAH';
-     if(!byLabel.has(label))byLabel.set(label,[]);
-     byLabel.get(label).push(p);
-   });
+   // Setiap baris barang yang diatur admin menjadi satu tabel tersendiri.
+   // Barang dengan nama sama tetap tampil sebagai tabel terpisah jika nomor undiannya berbeda.
    const old=getAudienceState(),oldMap=old.publishedWinnersByPrize||{},revealNos=[],publishedWinnersByPrize={...oldMap},allWinners={};
-   const items=[...byLabel.entries()].map(([label,prizes])=>{
-     const key=`group-${groupId}::${label}`;
-     const slots=prizes.map(p=>({no:Number(p.no),...(winners[p.no]||{})}));
+   const items=groupPrizes.map(p=>{
+     const label=String(p.prize||'').trim()||'NAMA HADIAH';
+     const key=`group-${groupId}::${p.no}::${label}`;
+     const slots=[{no:Number(p.no),...(winners[p.no]||{})}];
      const previous=oldMap[key]||{};
      const published={};
      slots.forEach(w=>{
