@@ -1244,9 +1244,16 @@ function renderAudience(){
    const from=page*10;
    const visibleRows=groupRows.slice(from,from+10);
    const showGroupNumbers=groupRows.length>1;
-   // For groups containing 2–4 prizes, replace the row number with a dedicated
-   // Hadiah column. Keep the existing numbered layout for all other group sizes.
-   const showPrizeColumn=groupRows.length>=2 && groupRows.length<=4;
+   // Use a Hadiah column for 2–4 prize groups, as before.
+   // For groups of 10 or more, show the Hadiah column only when the group
+   // contains different prize names (for example, OPPO and VIVO together).
+   // If all prize names are the same, retain the compact numbered 2-column layout.
+   const normalizedPrizeNames=groupRows
+     .map(w=>String(w.label||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('id-ID'))
+     .filter(Boolean);
+   const hasMixedPrizeNames=new Set(normalizedPrizeNames).size>1;
+   const showPrizeColumn=(groupRows.length>=2 && groupRows.length<=4) ||
+     (groupRows.length>=10 && hasMixedPrizeNames);
    const rowMarkup=visibleRows.map((w,i)=>{
      const isNew=(state.revealNos||[]).includes(Number(w.no));
      if(showPrizeColumn){
