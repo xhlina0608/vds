@@ -1,20 +1,21 @@
-PERBAIKAN TAMPILAN KELOMPOK 2, 3, DAN 4 HADIAH
-================================================
+PERBAIKAN TAMPILAN TABEL KELOMPOK UNDIAN
+=======================================
 
 Yang diubah:
-- HANYA tata letak kelompok dengan tepat 2, 3, atau 4 hadiah.
-- 2 hadiah: dua tabel melebar memenuhi area tampilan (landscape); pada HP portrait ditumpuk agar tetap terbaca.
-- 3 hadiah: tiga tabel sejajar pada layar landscape; pada HP portrait menjadi 2 + 1.
-- 4 hadiah: grid 2 x 2.
-- Ukuran tabel dipaksa mengisi area yang tersedia; tidak lagi mengecil dan berkumpul di tengah.
-- Kelompok 1 hadiah tetap menggunakan tampilan satu tabel yang lama.
-- Kelompok 5 dan 10 hadiah TIDAK disentuh.
-- Logika publikasi kelompok, data pemenang, database, dan konfigurasi Supabase tidak diubah.
+- Kelompok 2 sampai 10 hadiah ditampilkan dalam SATU bingkai tabel.
+- Header Nama Pemenang dan Nomor Kupon hanya ditampilkan satu kali.
+- Satu hadiah/pemenang menjadi satu baris data; jumlah baris mengikuti jumlah hadiah.
+- Maksimal 10 baris tampil pada satu waktu.
+- Saat pemenang urutan ke-11 diinput dan dipublikasikan, layar otomatis bergeser ke urutan 11-20.
+- Saat pemenang urutan ke-21 diinput dan dipublikasikan, layar otomatis bergeser ke urutan 21-30 atau sisa data.
+- Contoh 15 = 1-10 lalu 11-15; 20 = 1-10 lalu 11-20; 25 = 1-10, 11-20, lalu 21-25.
+- Tidak ada tombol Sebelumnya/Berikutnya; publikasi tetap memakai tombol yang sudah ada.
+- Kelompok 1 hadiah tetap memakai tampilan lama.
+- Background, database, skema Supabase, dan mekanisme publikasi tidak diubah.
 
 UPLOAD:
-1. Backup repository/project sebelum upload.
-2. Extract ZIP.
-3. Ganti file undian/index.html di project yang sama dengan file dari ZIP.
-4. Jangan mengganti index.html utama VDS di root.
-5. Deploy ulang Vercel.
-6. Setelah deploy, buka /undian/?mode=audience lalu hard refresh (Ctrl+F5).
+1. Backup repository/project.
+2. Ganti HANYA file undian/index.html.
+3. Jangan mengganti index.html utama VDS di root.
+4. Deploy ulang Vercel.
+5. Buka /undian/?mode=audience lalu hard refresh (Ctrl+F5).

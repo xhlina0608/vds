@@ -884,6 +884,63 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
 @media (min-width:901px) and (orientation:landscape){
  #audienceScreen .audience-canvas.group-mode #audienceEntries{left:5%!important;right:5%!important;top:17%!important;height:70%!important;}
 }
+
+/* FINAL GROUP WINNER TABLE: single header + up to ten vertical winner rows. */
+#audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-rows-board){
+  left:0!important;right:0!important;top:17%!important;height:68%!important;width:100%!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
+  gap:clamp(8px,1.2vh,16px)!important;transform:none!important;box-sizing:border-box!important;
+}
+#audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-rows-board) .audience-group-heading{
+  flex:0 0 auto!important;max-width:90%!important;font-size:clamp(14px,1.8vw,28px)!important;padding:.28em .8em!important;
+}
+#audienceScreen .audience-group-rows-board{
+  width:min(72vw,1120px)!important;max-width:92%!important;
+  height:min(calc(13vh + var(--group-row-count)*4.6vh),58vh)!important;
+  min-height:clamp(130px,18vh,190px)!important;flex:0 1 auto!important;align-self:center!important;
+  display:grid!important;grid-template-rows:clamp(34px,5.2vh,52px) minmax(0,1fr)!important;
+  gap:clamp(3px,.45vh,6px)!important;padding:clamp(7px,.7vw,12px)!important;box-sizing:border-box!important;
+  border:clamp(3px,.35vw,6px) solid #ffd34d!important;border-radius:clamp(14px,1.4vw,24px)!important;
+  overflow:hidden!important;background:linear-gradient(145deg,#fff7d8,#ffd45b)!important;
+  box-shadow:0 4px 18px #39000070!important;
+}
+#audienceScreen .audience-group-rows-head,
+#audienceScreen .audience-group-data-row{
+  display:grid!important;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)!important;
+  align-items:stretch!important;min-width:0!important;min-height:0!important;text-align:center!important;
+}
+#audienceScreen .audience-group-rows-head{
+  background:linear-gradient(180deg,#c10a00,#680000)!important;color:#fff8e8!important;
+  border-radius:999px!important;font-size:clamp(12px,1.35vw,21px)!important;font-weight:900!important;
+}
+#audienceScreen .audience-group-rows-head span,
+#audienceScreen .audience-group-data-row span{
+  min-width:0!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:2px 7px!important;overflow-wrap:anywhere!important;word-break:break-word!important;
+}
+#audienceScreen .audience-group-rows-head span+span,
+#audienceScreen .audience-group-data-row span+span{border-left:1.5px solid #8b3b12!important}
+#audienceScreen .audience-group-data-rows{
+  min-height:0!important;display:grid!important;grid-template-rows:repeat(var(--group-row-count),minmax(0,1fr))!important;
+  gap:clamp(2px,.3vh,4px)!important;overflow:hidden!important;
+}
+#audienceScreen .audience-group-data-row{
+  border:1px solid #bd9141!important;border-radius:clamp(5px,.6vw,10px)!important;
+  background:rgba(255,255,255,.52)!important;color:#4a210c!important;
+  font-size:clamp(12px,1.45vw,22px)!important;font-weight:850!important;line-height:1.08!important;overflow:hidden!important;
+}
+@media (orientation:portrait) and (max-width:900px){
+ #audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-rows-board){top:18%!important;height:67%!important;gap:1.2vh!important}
+ #audienceScreen .audience-group-rows-board{width:90vw!important;max-width:92vw!important;height:min(calc(12vh + var(--group-row-count)*4.3vh),55vh)!important;min-height:120px!important;padding:5px!important;border-width:2px!important;border-radius:13px!important;grid-template-rows:clamp(32px,7vw,48px) minmax(0,1fr)!important;gap:3px!important}
+ #audienceScreen .audience-group-rows-head{font-size:clamp(11px,3vw,17px)!important}
+ #audienceScreen .audience-group-data-row{font-size:clamp(10px,2.8vw,17px)!important;border-radius:6px!important}
+ #audienceScreen .audience-group-rows-head span,#audienceScreen .audience-group-data-row span{padding:1px 4px!important}
+}
+@media (orientation:landscape) and (max-height:600px){
+ #audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-rows-board){top:15%!important;height:72%!important}
+ #audienceScreen .audience-group-rows-board{height:min(calc(12vh + var(--group-row-count)*4.4vh),62vh)!important;min-height:105px!important}
+}
+
 </style><!-- V74: restored original canvas background from V62 --></head><body>
 <header class="hero"><div class="eyebrow">VIHARA DHARMA SHANTI</div><h1>Hasil Undian Sumbangan Berhadiah</h1><p>Tanjung Batu Kundur · Tahun 2026</p></header>
 <main class="wrap"><section class="panel">
@@ -1140,27 +1197,28 @@ function renderAudience(){
      return `<section class="audience-group-card"><div class="audience-group-prize">${esc(item.label||'NAMA HADIAH')}</div><div class="audience-group-table" style="--slot-count:${Math.max(1,slots.length)}"><div class="audience-group-head"><span>Nama Pemenang</span><span>Nomor Kupon</span></div>${rows}</div></section>`;
    };
    $('audiencePrizeTitle').innerHTML='';
-   // For 2–4 prizes, keep ONE single-table frame at the same overall size as
-   // the one-prize reference. Each prize occupies one vertical column inside it.
-   // The existing 1, 5 and 10 prize layouts remain on their original renderer.
-   if(cards.length>=2 && cards.length<=4){
-     const makeUnifiedColumn=item=>{
-       const slots=Array.isArray(item.slots)?item.slots:[];
-       let rows='';
-       slots.forEach(w=>{
-         const isNew=(state.revealNos||[]).includes(Number(w.no));
-         rows+=`<div class="audience-unified-row"><span class="audience-unified-name ${isNew?'is-new-reveal':''}">${esc(w.name||'')}</span><span class="audience-unified-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span></div>`;
-       });
-       if(!slots.length) rows='<div class="audience-unified-row"><span class="audience-unified-name"></span><span class="audience-unified-coupon"></span></div>';
-       return `<section class="audience-unified-column"><div class="audience-unified-prize">${esc(item.label||'NAMA HADIAH')}</div><div class="audience-unified-head"><span>Nama Pemenang</span><span>Nomor Kupon</span></div><div class="audience-unified-rows">${rows}</div></section>`;
-     };
-     $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div><div class="audience-unified-board count-${cards.length}">${cards.map(makeUnifiedColumn).join('')}</div>`;
-   } else {
-     $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div><div class="audience-group-grid count-${Math.min(cards.length,4)}" style="--group-card-count:${cards.length}">${cards.map(makeGroupCard).join('')}</div>`;
-   }
-   const totalSlots=cards.reduce((sum,item)=>sum+(item.slots||[]).length,0);
-   const filled=cards.reduce((sum,item)=>sum+(item.slots||[]).filter(w=>String(w.name||'').trim()).length,0);
-   $('audienceStatus').textContent=`${cards.length} jenis hadiah · ${filled} dari ${totalSlots} pemenang terisi`;
+   // Group announcement: ONE table, ONE header, and one data row per prize entry.
+   // Show at most 10 rows. As the 11th/21st winner is entered and published,
+   // the audience automatically advances to rows 11–20 / 21–30.
+   const groupRows=cards.map(item=>{
+     const slot=(Array.isArray(item.slots)?item.slots:[])[0]||{};
+     return {...slot,label:item.label||''};
+   });
+   const filledIndexes=groupRows.map((w,i)=>String(w.name||'').trim()?i:-1).filter(i=>i>=0);
+   const highestFilledIndex=filledIndexes.length?Math.max(...filledIndexes):-1;
+   const page=highestFilledIndex<0?0:Math.floor(highestFilledIndex/10);
+   const from=page*10;
+   const visibleRows=groupRows.slice(from,from+10);
+   const rowMarkup=visibleRows.map(w=>{
+     const isNew=(state.revealNos||[]).includes(Number(w.no));
+     return `<div class="audience-group-data-row"><span class="audience-group-data-name ${isNew?'is-new-reveal':''}">${esc(w.name||'')}</span><span class="audience-group-data-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span></div>`;
+   }).join('');
+   const board=`<div class="audience-group-rows-board" style="--group-row-count:${Math.max(1,visibleRows.length)}"><div class="audience-group-rows-head"><span>Nama Pemenang</span><span>Nomor Kupon</span></div><div class="audience-group-data-rows">${rowMarkup||'<div class="audience-group-data-row"><span></span><span></span></div>'}</div></div>`;
+   $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div>${board}`;
+   const totalSlots=groupRows.length;
+   const filled=filledIndexes.length;
+   const to=Math.min(from+10,totalSlots);
+   $('audienceStatus').textContent=`Pemenang ${from+1}–${to} · Terisi ${filled} dari ${totalSlots}`;
    return;
  }
  canvas.classList.remove('group-mode');

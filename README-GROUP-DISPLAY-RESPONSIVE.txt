@@ -1,18 +1,12 @@
-UPDATE UNDIAN - TAMPILKAN HASIL BERDASARKAN KELOMPOK
+UPDATE UNDIAN - TAMPILKAN HASIL BERDASARKAN KELOMPOK (FINAL)
 
-1. Deploy seluruh isi ZIP ke Vercel seperti biasa.
+1. Deploy project seperti biasa.
 2. Login sebagai Admin di VDS, lalu buka halaman Undian 2026.
-3. Pada filter Kelompok, pilih kelompok hadiah yang sudah diatur Admin.
-4. Tekan tombol "Tampilkan kelompok ke layar".
-5. Layar penonton menampilkan semua jenis hadiah dalam kelompok tersebut.
-   Hadiah dengan nama yang sama digabung dalam satu tabel, dengan satu baris
-   untuk setiap nomor undian/hadiah yang termasuk di dalamnya.
-6. Data pemenang yang belum diisi tetap ditampilkan sebagai baris kosong.
-7. Tombol per baris "Tampilkan ke layar" tetap tersedia untuk publikasi satu hadiah.
+3. Pilih kelompok hadiah pada filter Kelompok.
+4. Tekan tombol "Tampilkan kelompok ke layar" atau tombol publikasi pada baris hadiah.
+5. Kelompok dengan 2-10 hadiah tampil sebagai SATU tabel, dengan satu header Nama Pemenang dan Nomor Kupon, lalu satu baris per hadiah/pemenang.
+6. Maksimal 10 baris tampil sekaligus. Saat pemenang urutan ke-11 disimpan dan dipublikasikan, layar otomatis menampilkan urutan 11-20. Saat urutan ke-21 dipublikasikan, layar otomatis menampilkan urutan 21-30 atau sisa data.
+7. Contoh kelompok 25 hadiah: 1-10, 11-20, lalu 21-25. Tidak ada tombol navigasi tambahan.
+8. Data pemenang yang belum diisi tetap ditampilkan sebagai baris kosong dalam rentang 10 yang sedang aktif.
 
-Perubahan:
-- Tidak mengubah skema Supabase, login VDS, maupun hak akses.
-- Tampilan 1, 2, 3, dan 4 tabel dibuat responsif untuk HP, tablet, laptop,
-  dan LED landscape.
-- Pada layar HP, tabel multi-hadiah ditata grid 2 kolom agar tidak membesar
-  memenuhi layar dan tidak meninggalkan ruang kosong yang berlebihan.
+Perubahan hanya pada undian/index.html. Tidak mengubah skema Supabase, login VDS, hak akses, form admin, atau background layar penonton.
