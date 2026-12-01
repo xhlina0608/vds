@@ -658,7 +658,7 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
     position:relative!important; width:100vw!important; height:100dvh!important;
     min-width:0!important; min-height:0!important; max-width:none!important; max-height:none!important;
     aspect-ratio:auto!important; container-type:normal!important;
-    background-image:url('mobile-audience-background-portrait.jpg')!important;
+    background-image:url('mobile-audience-background-portrait-v2.jpg')!important;
     background-size:100% 100%!important; background-position:center!important; background-repeat:no-repeat!important;
   }
   /* The greeting is already printed into the portrait artwork. */
@@ -1646,7 +1646,7 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
     position:relative!important; width:100vw!important; height:100dvh!important;
     min-width:0!important; min-height:0!important; max-width:none!important; max-height:none!important;
     aspect-ratio:auto!important; container-type:normal!important;
-    background-image:url('mobile-audience-background-portrait.jpg')!important;
+    background-image:url('mobile-audience-background-portrait-v2.jpg')!important;
     background-size:100% 100%!important; background-position:center!important; background-repeat:no-repeat!important;
   }
   /* The greeting is already printed into the portrait artwork. */
@@ -1913,51 +1913,4 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
 }
 
 </style>
-
-<style id="vds-mobile-audience-final-polish">
-/* Mobile audience polish only: enrich the red centre without changing desktop artwork. */
-@media (orientation:portrait) and (max-width:900px){
-  #audienceScreen .audience-canvas{
-    background-image:
-      radial-gradient(ellipse at 50% 48%,rgba(255,74,0,.18) 0%,rgba(255,30,0,.06) 42%,transparent 72%),
-      repeating-radial-gradient(ellipse at 50% 52%,transparent 0 27px,rgba(255,190,55,.035) 28px 30px,transparent 31px 56px),
-      url('mobile-audience-background-portrait.jpg')!important;
-    background-size:100% 100%,100% 100%,100% 100%!important;
-    background-position:center,center,center!important;
-    background-repeat:no-repeat!important;
-  }
-  /* Three-column mixed-prize group: keep prize names readable and balanced. */
-  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,
-  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{
-    grid-template-columns:minmax(0,1fr) minmax(0,1.28fr) minmax(0,.92fr)!important;
-  }
-  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head{
-    font-size:clamp(10px,2.8vw,15px)!important;
-    line-height:1.05!important;
-  }
-  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{
-    font-size:clamp(10px,2.65vw,14px)!important;
-    line-height:1.12!important;
-  }
-  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-prize{
-    padding:3px 4px!important;
-    white-space:normal!important;
-    word-break:normal!important;
-    overflow-wrap:break-word!important;
-    line-height:1.12!important;
-  }
-  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row span:nth-child(2){
-    padding:3px 4px!important;
-    white-space:normal!important;
-    word-break:normal!important;
-    overflow-wrap:anywhere!important;
-  }
-  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row span:nth-child(3){
-    padding:3px 2px!important;
-    white-space:normal!important;
-    overflow-wrap:anywhere!important;
-  }
-}
-</style>
-
 </body></html>

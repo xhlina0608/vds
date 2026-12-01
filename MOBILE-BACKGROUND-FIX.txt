@@ -1,8 +1,9 @@
-V86 — MOBILE AUDIENCE BACKGROUND FIX
+VDS — MOBILE AUDIENCE BACKGROUND FIX (V2)
 
-- Added a dedicated portrait red/gold background for audience mode on phones.
-- Removed the desktop landscape artwork from the mobile viewport, preventing the baked-in headline and side decorations from being cropped.
-- Desktop/TV background remains unchanged.
-- No SQL, Supabase settings, tables, or publication logic changed.
+Perbaikan khusus tampilan audience pada HP:
+- Mengganti artwork portrait mobile agar area tengah memiliki gradasi dan pancaran cahaya merah-emas, bukan bidang merah polos.
+- Menggunakan nama file baru mobile-audience-background-portrait-v2.jpg untuk menghindari cache gambar lama pada browser.
+- Kedua aturan CSS portrait mobile di undian/index.html diarahkan ke file V2 agar tidak saling menimpa dengan asset lama.
+- Desktop/TV, data undian, Supabase, dan logika publikasi tidak diubah.
 
-Upload the contents of this ZIP to the existing GitHub repository and redeploy Vercel.
+Upload isi ZIP ke repository GitHub yang sama lalu deploy ulang Vercel. Setelah deploy, buka halaman penonton di HP dan lakukan refresh penuh / tutup-buka tab agar file baru dimuat.
