@@ -1,0 +1,20 @@
+PERBAIKAN TAMPILAN KELOMPOK 2, 3, DAN 4 HADIAH
+================================================
+
+Yang diubah:
+- HANYA tata letak kelompok dengan tepat 2, 3, atau 4 hadiah.
+- 2 hadiah: dua tabel melebar memenuhi area tampilan (landscape); pada HP portrait ditumpuk agar tetap terbaca.
+- 3 hadiah: tiga tabel sejajar pada layar landscape; pada HP portrait menjadi 2 + 1.
+- 4 hadiah: grid 2 x 2.
+- Ukuran tabel dipaksa mengisi area yang tersedia; tidak lagi mengecil dan berkumpul di tengah.
+- Kelompok 1 hadiah tetap menggunakan tampilan satu tabel yang lama.
+- Kelompok 5 dan 10 hadiah TIDAK disentuh.
+- Logika publikasi kelompok, data pemenang, database, dan konfigurasi Supabase tidak diubah.
+
+UPLOAD:
+1. Backup repository/project sebelum upload.
+2. Extract ZIP.
+3. Ganti file undian/index.html di project yang sama dengan file dari ZIP.
+4. Jangan mengganti index.html utama VDS di root.
+5. Deploy ulang Vercel.
+6. Setelah deploy, buka /undian/?mode=audience lalu hard refresh (Ctrl+F5).

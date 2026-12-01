@@ -1576,5 +1576,147 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
   #audienceScreen .audience-canvas.single-winner .audience-row { font-size:clamp(17px,4.6vw,26px)!important; }
 }
 
+
+
+/* TARGETED FIX 2/3/4 TABLES ONLY — preserve the existing 1, 5 and 10 table layouts.
+   The group grid must occupy the complete audience content width; cards must not
+   shrink to their intrinsic width. */
+#audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-grid[style*="--group-card-count:2"]),
+#audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-grid[style*="--group-card-count:3"]),
+#audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-grid[style*="--group-card-count:4"]) {
+  left: 5% !important;
+  right: 5% !important;
+  width: auto !important;
+  top: 16% !important;
+  height: 72% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 1.5% !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+}
+#audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-grid[style*="--group-card-count:2"]) .audience-group-heading,
+#audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-grid[style*="--group-card-count:3"]) .audience-group-heading,
+#audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-grid[style*="--group-card-count:4"]) .audience-group-heading {
+  flex: 0 0 auto !important;
+  width: max-content !important;
+  max-width: 90% !important;
+  font-size: clamp(14px, 1.8vw, 28px) !important;
+  padding: .28em .8em !important;
+}
+#audienceScreen .audience-group-grid[style*="--group-card-count:2"],
+#audienceScreen .audience-group-grid[style*="--group-card-count:3"],
+#audienceScreen .audience-group-grid[style*="--group-card-count:4"] {
+  display: grid !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex: 1 1 0 !important;
+  align-self: stretch !important;
+  box-sizing: border-box !important;
+  gap: clamp(8px, 1.2vw, 20px) !important;
+  place-content: stretch !important;
+  place-items: stretch !important;
+  grid-auto-flow: row !important;
+}
+#audienceScreen .audience-group-grid[style*="--group-card-count:2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+}
+#audienceScreen .audience-group-grid[style*="--group-card-count:3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+}
+#audienceScreen .audience-group-grid[style*="--group-card-count:4"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+}
+#audienceScreen .audience-group-grid[style*="--group-card-count:2"] .audience-group-card,
+#audienceScreen .audience-group-grid[style*="--group-card-count:3"] .audience-group-card,
+#audienceScreen .audience-group-grid[style*="--group-card-count:4"] .audience-group-card {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+  padding: clamp(6px, .8vw, 14px) !important;
+  gap: clamp(3px, .35vw, 7px) !important;
+}
+#audienceScreen .audience-group-grid[style*="--group-card-count:2"] .audience-group-prize,
+#audienceScreen .audience-group-grid[style*="--group-card-count:3"] .audience-group-prize,
+#audienceScreen .audience-group-grid[style*="--group-card-count:4"] .audience-group-prize {
+  font-size: clamp(12px, 1.35vw, 23px) !important;
+  line-height: 1.08 !important;
+  max-height: 28% !important;
+  overflow: hidden !important;
+}
+#audienceScreen .audience-group-grid[style*="--group-card-count:2"] .audience-group-table,
+#audienceScreen .audience-group-grid[style*="--group-card-count:3"] .audience-group-table,
+#audienceScreen .audience-group-grid[style*="--group-card-count:4"] .audience-group-table {
+  flex: 1 1 0 !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  grid-template-rows: clamp(25px, 3.1vh, 40px) repeat(var(--slot-count,1), minmax(0,1fr)) !important;
+}
+#audienceScreen .audience-group-grid[style*="--group-card-count:2"] .audience-group-head,
+#audienceScreen .audience-group-grid[style*="--group-card-count:3"] .audience-group-head,
+#audienceScreen .audience-group-grid[style*="--group-card-count:4"] .audience-group-head {
+  font-size: clamp(10px, 1.1vw, 18px) !important;
+  line-height: 1.05 !important;
+}
+#audienceScreen .audience-group-grid[style*="--group-card-count:2"] .audience-group-row,
+#audienceScreen .audience-group-grid[style*="--group-card-count:3"] .audience-group-row,
+#audienceScreen .audience-group-grid[style*="--group-card-count:4"] .audience-group-row {
+  font-size: clamp(11px, 1.2vw, 20px) !important;
+  line-height: 1.08 !important;
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  #audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-grid[style*="--group-card-count:2"]),
+  #audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-grid[style*="--group-card-count:3"]),
+  #audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-grid[style*="--group-card-count:4"]) {
+    left: 4% !important; right: 4% !important; top: 16% !important; height: 74% !important;
+  }
+  #audienceScreen .audience-group-grid[style*="--group-card-count:2"] {
+    grid-template-columns: minmax(0,1fr) !important;
+    grid-template-rows: repeat(2,minmax(0,1fr)) !important;
+  }
+  #audienceScreen .audience-group-grid[style*="--group-card-count:3"],
+  #audienceScreen .audience-group-grid[style*="--group-card-count:4"] {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    grid-template-rows: repeat(2,minmax(0,1fr)) !important;
+  }
+  #audienceScreen .audience-group-grid[style*="--group-card-count:3"] .audience-group-card:last-child {
+    grid-column: 1 / -1 !important;
+    width: 50% !important;
+    justify-self: center !important;
+  }
+  #audienceScreen .audience-group-grid[style*="--group-card-count:2"] .audience-group-prize,
+  #audienceScreen .audience-group-grid[style*="--group-card-count:3"] .audience-group-prize,
+  #audienceScreen .audience-group-grid[style*="--group-card-count:4"] .audience-group-prize {
+    font-size: clamp(10px, 2.5vw, 16px) !important;
+  }
+  #audienceScreen .audience-group-grid[style*="--group-card-count:2"] .audience-group-head,
+  #audienceScreen .audience-group-grid[style*="--group-card-count:3"] .audience-group-head,
+  #audienceScreen .audience-group-grid[style*="--group-card-count:4"] .audience-group-head {
+    font-size: clamp(9px, 2.1vw, 14px) !important;
+  }
+  #audienceScreen .audience-group-grid[style*="--group-card-count:2"] .audience-group-row,
+  #audienceScreen .audience-group-grid[style*="--group-card-count:3"] .audience-group-row,
+  #audienceScreen .audience-group-grid[style*="--group-card-count:4"] .audience-group-row {
+    font-size: clamp(10px, 2.3vw, 15px) !important;
+  }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  #audienceScreen .audience-group-grid[style*="--group-card-count:3"] {
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+    grid-template-rows: minmax(0,1fr) !important;
+  }
+}
+
 </style>
 </body></html>
