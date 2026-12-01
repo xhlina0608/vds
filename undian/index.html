@@ -647,6 +647,73 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
   }
 }
 
+
+
+/* VDS MOBILE PORTRAIT FIX: keep the artwork proportional and use a dedicated
+   portrait canvas. Desktop, laptop landscape and stage LED rules remain intact. */
+@media (orientation: portrait) and (max-width: 900px) {
+  html, body.audience-mode { width:100%; height:100%; min-height:100%; margin:0!important; overflow:hidden!important; }
+  #audienceScreen { position:fixed!important; inset:0!important; width:100vw!important; height:100dvh!important; overflow:hidden!important; }
+  #audienceScreen .audience-canvas {
+    position:relative!important; width:100vw!important; height:100dvh!important;
+    min-width:0!important; min-height:0!important; max-width:none!important; max-height:none!important;
+    aspect-ratio:auto!important; container-type:normal!important;
+    background-image:url('mobile-audience-background-portrait.jpg')!important;
+    background-size:100% 100%!important; background-position:center!important; background-repeat:no-repeat!important;
+  }
+  /* The greeting is already printed into the portrait artwork. */
+  #audienceScreen .audience-mobile-congrats { display:none!important; }
+  #audienceScreen .audience-prize-title { display:none!important; }
+  #audienceScreen #audienceEntries {
+    left:5%!important; right:5%!important; top:20%!important; height:74%!important;
+    display:flex!important; flex-direction:column!important; align-items:stretch!important;
+    justify-content:flex-start!important; gap:2.2%!important; transform:none!important;
+  }
+  #audienceScreen .audience-prize-banner {
+    flex:0 0 auto!important; width:100%!important; max-width:100%!important;
+    box-sizing:border-box!important; padding:2.4% 3%!important;
+    border:2px solid #ffd34d!important; border-radius:18px!important;
+    background:linear-gradient(180deg,#bd0900,#650000)!important;
+    color:#fff9e9!important; text-align:center!important;
+    font-size:clamp(17px,4.7vw,27px)!important; line-height:1.12!important;
+    overflow-wrap:anywhere!important;
+  }
+  #audienceScreen .audience-tables {
+    width:100%!important; min-height:0!important; height:auto!important;
+    flex:1 1 auto!important; display:flex!important; flex-direction:column!important;
+    align-items:stretch!important; justify-content:flex-start!important; gap:2%!important;
+  }
+  #audienceScreen .audience-table {
+    width:100%!important; min-width:0!important; min-height:0!important;
+    height:auto!important; max-height:none!important; flex:1 1 0!important;
+    box-sizing:border-box!important; padding:2.2%!important; gap:1.4%!important;
+    grid-template-rows:clamp(38px,7.5vw,54px) repeat(var(--winner-count),minmax(38px,1fr))!important;
+    border-width:2px!important; border-radius:18px!important;
+  }
+  #audienceScreen .audience-table-head { min-height:0!important; font-size:clamp(12px,3.3vw,19px)!important; line-height:1.05!important; }
+  #audienceScreen .audience-row { min-height:0!important; font-size:clamp(13px,3.6vw,21px)!important; line-height:1.1!important; }
+  #audienceScreen .audience-row span { padding:0 2%!important; }
+  #audienceScreen .audience-row .aud-coupon { border-left-width:2px!important; }
+  /* One prize with one winner: compact, prominent result card, centered vertically. */
+  #audienceScreen .audience-canvas.single-winner #audienceEntries {
+    top:25%!important; height:auto!important; left:5%!important; right:5%!important;
+    gap:clamp(12px,2.2vh,22px)!important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-prize-banner {
+    font-size:clamp(18px,5vw,29px)!important; padding:3% 2.5%!important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-tables {
+    flex:0 0 auto!important; height:auto!important; width:100%!important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-table {
+    width:100%!important; height:clamp(190px,27dvh,300px)!important;
+    max-height:none!important; flex:0 0 auto!important;
+    grid-template-rows:35% minmax(0,65%)!important; padding:2.5%!important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-table-head { font-size:clamp(15px,4.1vw,23px)!important; }
+  #audienceScreen .audience-canvas.single-winner .audience-row { font-size:clamp(17px,4.6vw,26px)!important; }
+}
+
 </style><!-- V74: restored original canvas background from V62 --></head><body>
 <header class="hero"><div class="eyebrow">VIHARA DHARMA SHANTI</div><h1>Hasil Undian Sumbangan Berhadiah</h1><p>Tanjung Batu Kundur · Tahun 2026</p></header>
 <main class="wrap"><section class="panel">
@@ -1211,5 +1278,72 @@ body.vds-sso-locked>header,body.vds-sso-locked>main,body.vds-sso-locked>#audienc
 .vds-sso-card h2{margin:0 0 10px;color:#123c31}.vds-sso-card p{color:#53665d;line-height:1.6;margin:0 0 20px}
 .vds-sso-link{display:inline-block;padding:11px 20px;border-radius:10px;background:#123c31;color:#fff;text-decoration:none;font-weight:700}
 body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,body.audience-mode>#printRoot{display:none!important}
+
+
+/* VDS MOBILE PORTRAIT FIX: keep the artwork proportional and use a dedicated
+   portrait canvas. Desktop, laptop landscape and stage LED rules remain intact. */
+@media (orientation: portrait) and (max-width: 900px) {
+  html, body.audience-mode { width:100%; height:100%; min-height:100%; margin:0!important; overflow:hidden!important; }
+  #audienceScreen { position:fixed!important; inset:0!important; width:100vw!important; height:100dvh!important; overflow:hidden!important; }
+  #audienceScreen .audience-canvas {
+    position:relative!important; width:100vw!important; height:100dvh!important;
+    min-width:0!important; min-height:0!important; max-width:none!important; max-height:none!important;
+    aspect-ratio:auto!important; container-type:normal!important;
+    background-image:url('mobile-audience-background-portrait.jpg')!important;
+    background-size:100% 100%!important; background-position:center!important; background-repeat:no-repeat!important;
+  }
+  /* The greeting is already printed into the portrait artwork. */
+  #audienceScreen .audience-mobile-congrats { display:none!important; }
+  #audienceScreen .audience-prize-title { display:none!important; }
+  #audienceScreen #audienceEntries {
+    left:5%!important; right:5%!important; top:20%!important; height:74%!important;
+    display:flex!important; flex-direction:column!important; align-items:stretch!important;
+    justify-content:flex-start!important; gap:2.2%!important; transform:none!important;
+  }
+  #audienceScreen .audience-prize-banner {
+    flex:0 0 auto!important; width:100%!important; max-width:100%!important;
+    box-sizing:border-box!important; padding:2.4% 3%!important;
+    border:2px solid #ffd34d!important; border-radius:18px!important;
+    background:linear-gradient(180deg,#bd0900,#650000)!important;
+    color:#fff9e9!important; text-align:center!important;
+    font-size:clamp(17px,4.7vw,27px)!important; line-height:1.12!important;
+    overflow-wrap:anywhere!important;
+  }
+  #audienceScreen .audience-tables {
+    width:100%!important; min-height:0!important; height:auto!important;
+    flex:1 1 auto!important; display:flex!important; flex-direction:column!important;
+    align-items:stretch!important; justify-content:flex-start!important; gap:2%!important;
+  }
+  #audienceScreen .audience-table {
+    width:100%!important; min-width:0!important; min-height:0!important;
+    height:auto!important; max-height:none!important; flex:1 1 0!important;
+    box-sizing:border-box!important; padding:2.2%!important; gap:1.4%!important;
+    grid-template-rows:clamp(38px,7.5vw,54px) repeat(var(--winner-count),minmax(38px,1fr))!important;
+    border-width:2px!important; border-radius:18px!important;
+  }
+  #audienceScreen .audience-table-head { min-height:0!important; font-size:clamp(12px,3.3vw,19px)!important; line-height:1.05!important; }
+  #audienceScreen .audience-row { min-height:0!important; font-size:clamp(13px,3.6vw,21px)!important; line-height:1.1!important; }
+  #audienceScreen .audience-row span { padding:0 2%!important; }
+  #audienceScreen .audience-row .aud-coupon { border-left-width:2px!important; }
+  /* One prize with one winner: compact, prominent result card, centered vertically. */
+  #audienceScreen .audience-canvas.single-winner #audienceEntries {
+    top:25%!important; height:auto!important; left:5%!important; right:5%!important;
+    gap:clamp(12px,2.2vh,22px)!important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-prize-banner {
+    font-size:clamp(18px,5vw,29px)!important; padding:3% 2.5%!important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-tables {
+    flex:0 0 auto!important; height:auto!important; width:100%!important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-table {
+    width:100%!important; height:clamp(190px,27dvh,300px)!important;
+    max-height:none!important; flex:0 0 auto!important;
+    grid-template-rows:35% minmax(0,65%)!important; padding:2.5%!important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-table-head { font-size:clamp(15px,4.1vw,23px)!important; }
+  #audienceScreen .audience-canvas.single-winner .audience-row { font-size:clamp(17px,4.6vw,26px)!important; }
+}
+
 </style>
 </body></html>
