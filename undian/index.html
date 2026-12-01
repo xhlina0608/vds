@@ -1229,12 +1229,20 @@ function renderAudience(){
    const from=page*10;
    const visibleRows=groupRows.slice(from,from+10);
    const showGroupNumbers=groupRows.length>1;
+   // For groups containing 2–4 prizes, replace the row number with a dedicated
+   // Hadiah column. Keep the existing numbered layout for all other group sizes.
+   const showPrizeColumn=groupRows.length>=2 && groupRows.length<=4;
    const rowMarkup=visibleRows.map((w,i)=>{
      const isNew=(state.revealNos||[]).includes(Number(w.no));
+     if(showPrizeColumn){
+       return `<div class="audience-group-data-row audience-group-data-row-prize"><span class="audience-group-data-prize">${esc(w.label||'')}</span><span class="audience-group-data-name ${isNew?'is-new-reveal':''}"><span class="audience-group-row-winner">${esc(w.name||'')}</span></span><span class="audience-group-data-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span></div>`;
+     }
      const rowNumber=showGroupNumbers?`<span class="audience-group-row-number">${from+i+1}</span>`:'';
      return `<div class="audience-group-data-row"><span class="audience-group-data-name ${isNew?'is-new-reveal':''}">${rowNumber}<span class="audience-group-row-winner">${esc(w.name||'')}</span></span><span class="audience-group-data-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span></div>`;
    }).join('');
-   const board=`<div class="audience-group-rows-board" style="--group-row-count:${Math.max(1,visibleRows.length)}"><div class="audience-group-rows-head"><span>Nama Pemenang</span><span>Nomor Kupon</span></div><div class="audience-group-data-rows">${rowMarkup||'<div class="audience-group-data-row"><span></span><span></span></div>'}</div></div>`;
+   const headMarkup=showPrizeColumn?'<span>Hadiah</span><span>Nama Pemenang</span><span>Nomor Kupon</span>':'<span>Nama Pemenang</span><span>Nomor Kupon</span>';
+   const emptyMarkup=showPrizeColumn?'<div class="audience-group-data-row audience-group-data-row-prize"><span></span><span></span><span></span></div>':'<div class="audience-group-data-row"><span></span><span></span></div>';
+   const board=`<div class="audience-group-rows-board ${showPrizeColumn?'has-prize-column':''}" style="--group-row-count:${Math.max(1,visibleRows.length)}"><div class="audience-group-rows-head">${headMarkup}</div><div class="audience-group-data-rows">${rowMarkup||emptyMarkup}</div></div>`;
    $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div>${board}`;
    const totalSlots=groupRows.length;
    const filled=filledIndexes.length;
@@ -1884,3 +1892,19 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
 
 </style>
 </body></html>
+
+/* 2–4 hadiah: satu tabel dengan kolom Hadiah | Nama Pemenang | Nomor Kupon. */
+#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,
+#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{
+  grid-template-columns:minmax(0,.78fr) minmax(0,1.55fr) minmax(0,1fr)!important;
+}
+#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-prize{
+  font-weight:900!important;text-align:center!important;color:#8b1000!important;
+}
+@media(max-width:700px){
+  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,
+  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{
+    grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) minmax(0,.9fr)!important;
+  }
+}
+
