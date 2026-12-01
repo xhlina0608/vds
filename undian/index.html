@@ -920,6 +920,20 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
 }
 #audienceScreen .audience-group-rows-head span+span,
 #audienceScreen .audience-group-data-row span+span{border-left:1.5px solid #8b3b12!important}
+#audienceScreen .audience-group-data-name{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:clamp(5px,.7vw,10px)!important;text-align:left!important;white-space:normal!important;
+}
+#audienceScreen .audience-group-row-number{
+  flex:0 0 clamp(18px,2.2vw,30px)!important;min-width:clamp(18px,2.2vw,30px)!important;
+  justify-content:center!important;text-align:center!important;font-weight:950!important;
+  color:#9a0800!important;font-variant-numeric:tabular-nums!important;
+  padding:0!important;border:0!important;
+}
+#audienceScreen .audience-group-row-winner{
+  flex:1 1 auto!important;min-width:0!important;justify-content:center!important;
+  text-align:center!important;padding:0!important;border:0!important;
+}
 #audienceScreen .audience-group-data-rows{
   min-height:0!important;display:grid!important;grid-template-rows:repeat(var(--group-row-count),minmax(0,1fr))!important;
   gap:clamp(2px,.3vh,4px)!important;overflow:hidden!important;
@@ -1209,9 +1223,11 @@ function renderAudience(){
    const page=highestFilledIndex<0?0:Math.floor(highestFilledIndex/10);
    const from=page*10;
    const visibleRows=groupRows.slice(from,from+10);
-   const rowMarkup=visibleRows.map(w=>{
+   const showGroupNumbers=groupRows.length>1;
+   const rowMarkup=visibleRows.map((w,i)=>{
      const isNew=(state.revealNos||[]).includes(Number(w.no));
-     return `<div class="audience-group-data-row"><span class="audience-group-data-name ${isNew?'is-new-reveal':''}">${esc(w.name||'')}</span><span class="audience-group-data-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span></div>`;
+     const rowNumber=showGroupNumbers?`<span class="audience-group-row-number">${from+i+1}.</span>`:'';
+     return `<div class="audience-group-data-row"><span class="audience-group-data-name ${isNew?'is-new-reveal':''}">${rowNumber}<span class="audience-group-row-winner">${esc(w.name||'')}</span></span><span class="audience-group-data-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span></div>`;
    }).join('');
    const board=`<div class="audience-group-rows-board" style="--group-row-count:${Math.max(1,visibleRows.length)}"><div class="audience-group-rows-head"><span>Nama Pemenang</span><span>Nomor Kupon</span></div><div class="audience-group-data-rows">${rowMarkup||'<div class="audience-group-data-row"><span></span><span></span></div>'}</div></div>`;
    $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div>${board}`;
