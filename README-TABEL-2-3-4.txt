@@ -1,0 +1,1 @@
+PENTING: Perbaikan ini mengubah arti tampilan kelompok 2/3/4 barang menjadi 2/3/4 KOLOM DALAM SATU BINGKAI TABEL, bukan beberapa tabel/kartu terpisah. Satu bingkai memiliki ukuran ringkas yang sama dengan tampilan 1 barang. Layout 1, 5, dan 10 barang dipertahankan. Lihat PERBAIKAN-TABEL-2-3-4.txt untuk instruksi deploy.

@@ -1140,7 +1140,24 @@ function renderAudience(){
      return `<section class="audience-group-card"><div class="audience-group-prize">${esc(item.label||'NAMA HADIAH')}</div><div class="audience-group-table" style="--slot-count:${Math.max(1,slots.length)}"><div class="audience-group-head"><span>Nama Pemenang</span><span>Nomor Kupon</span></div>${rows}</div></section>`;
    };
    $('audiencePrizeTitle').innerHTML='';
-   $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div><div class="audience-group-grid count-${Math.min(cards.length,4)}" style="--group-card-count:${cards.length}">${cards.map(makeGroupCard).join('')}</div>`;
+   // For 2–4 prizes, keep ONE single-table frame at the same overall size as
+   // the one-prize reference. Each prize occupies one vertical column inside it.
+   // The existing 1, 5 and 10 prize layouts remain on their original renderer.
+   if(cards.length>=2 && cards.length<=4){
+     const makeUnifiedColumn=item=>{
+       const slots=Array.isArray(item.slots)?item.slots:[];
+       let rows='';
+       slots.forEach(w=>{
+         const isNew=(state.revealNos||[]).includes(Number(w.no));
+         rows+=`<div class="audience-unified-row"><span class="audience-unified-name ${isNew?'is-new-reveal':''}">${esc(w.name||'')}</span><span class="audience-unified-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span></div>`;
+       });
+       if(!slots.length) rows='<div class="audience-unified-row"><span class="audience-unified-name"></span><span class="audience-unified-coupon"></span></div>';
+       return `<section class="audience-unified-column"><div class="audience-unified-prize">${esc(item.label||'NAMA HADIAH')}</div><div class="audience-unified-head"><span>Nama Pemenang</span><span>Nomor Kupon</span></div><div class="audience-unified-rows">${rows}</div></section>`;
+     };
+     $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div><div class="audience-unified-board count-${cards.length}">${cards.map(makeUnifiedColumn).join('')}</div>`;
+   } else {
+     $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div><div class="audience-group-grid count-${Math.min(cards.length,4)}" style="--group-card-count:${cards.length}">${cards.map(makeGroupCard).join('')}</div>`;
+   }
    const totalSlots=cards.reduce((sum,item)=>sum+(item.slots||[]).length,0);
    const filled=cards.reduce((sum,item)=>sum+(item.slots||[]).filter(w=>String(w.name||'').trim()).length,0);
    $('audienceStatus').textContent=`${cards.length} jenis hadiah · ${filled} dari ${totalSlots} pemenang terisi`;
@@ -1716,6 +1733,74 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
     grid-template-columns: repeat(3,minmax(0,1fr)) !important;
     grid-template-rows: minmax(0,1fr) !important;
   }
+}
+
+
+
+/* CORRECTED GROUP TABLE MODEL — 2/3/4 items are columns in ONE table.
+   The outer frame uses the same compact footprint as the single-item table.
+   Original 1, 5 and 10 item rendering is deliberately untouched. */
+#audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-unified-board){
+  left:0!important;right:0!important;top:18%!important;height:42%!important;
+  width:100%!important;display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:flex-start!important;gap:clamp(8px,1.2vh,14px)!important;
+  transform:none!important;box-sizing:border-box!important;
+}
+#audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-unified-board) .audience-group-heading{
+  flex:0 0 auto!important;max-width:90%!important;font-size:clamp(14px,1.8vw,28px)!important;
+  padding:.28em .8em!important;
+}
+#audienceScreen .audience-unified-board{
+  --unified-columns:2;
+  display:grid!important;grid-template-columns:repeat(var(--unified-columns),minmax(0,1fr))!important;
+  width:min(58vw,1100px)!important;height:min(18vh,210px)!important;min-height:130px!important;
+  flex:0 0 auto!important;align-self:center!important;box-sizing:border-box!important;
+  border:clamp(3px,.35vw,6px) solid #ffd34d!important;border-radius:clamp(14px,1.4vw,24px)!important;
+  padding:clamp(7px,.65vw,12px)!important;gap:0!important;overflow:hidden!important;
+  background:linear-gradient(145deg,#fff7d8,#ffd45b)!important;
+  box-shadow:0 4px 18px #39000070!important;
+}
+#audienceScreen .audience-unified-board.count-2{--unified-columns:2}
+#audienceScreen .audience-unified-board.count-3{--unified-columns:3}
+#audienceScreen .audience-unified-board.count-4{--unified-columns:4}
+#audienceScreen .audience-unified-column{
+  min-width:0;min-height:0;display:grid;grid-template-rows:28% 25% minmax(0,1fr);
+  gap:clamp(2px,.25vw,4px);padding:0 clamp(2px,.25vw,4px);overflow:hidden;
+}
+#audienceScreen .audience-unified-column+.audience-unified-column{border-left:1.5px solid #8b3b12}
+#audienceScreen .audience-unified-prize,#audienceScreen .audience-unified-head{
+  min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  color:#fff8e8;font-weight:900;line-height:1.05;overflow:hidden;overflow-wrap:anywhere;
+  background:linear-gradient(180deg,#c10a00,#680000);padding:2px 4px;
+}
+#audienceScreen .audience-unified-prize{font-size:clamp(9px,1.1vw,17px);border-radius:999px}
+#audienceScreen .audience-unified-head{
+  display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+  font-size:clamp(7px,.82vw,13px);border-radius:999px;
+}
+#audienceScreen .audience-unified-head span+span{border-left:1px solid #ffd6a0}
+#audienceScreen .audience-unified-rows{min-height:0;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+#audienceScreen .audience-unified-row{
+  flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+  align-items:stretch;text-align:center;border:1px solid #bd9141;border-radius:7px;
+  background:rgba(255,255,255,.48);color:#4a210c;font-size:clamp(8px,.95vw,15px);
+  font-weight:850;line-height:1.05;overflow:hidden;
+}
+#audienceScreen .audience-unified-row span{min-width:0;display:flex;align-items:center;justify-content:center;padding:2px;overflow-wrap:anywhere;word-break:break-word}
+#audienceScreen .audience-unified-row .audience-unified-coupon{border-left:1px solid #8b3b12}
+@media (orientation:portrait) and (max-width:900px){
+ #audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-unified-board){top:19%!important;height:39%!important;gap:1.2vh!important}
+ #audienceScreen .audience-unified-board{width:90vw!important;height:clamp(150px,22dvh,230px)!important;min-height:0!important;padding:5px!important;border-width:2px!important;border-radius:13px!important}
+ #audienceScreen .audience-unified-column{grid-template-rows:30% 28% minmax(0,1fr);gap:2px;padding:0 2px}
+ #audienceScreen .audience-unified-column+.audience-unified-column{border-left-width:1px}
+ #audienceScreen .audience-unified-prize{font-size:clamp(8px,2.2vw,13px);padding:2px}
+ #audienceScreen .audience-unified-head{font-size:clamp(6px,1.7vw,10px)}
+ #audienceScreen .audience-unified-row{font-size:clamp(7px,1.9vw,12px);border-radius:5px}
+ #audienceScreen .audience-unified-row span{padding:1px}
+}
+@media (orientation:landscape) and (max-height:600px){
+ #audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-unified-board){top:17%!important;height:48%!important}
+ #audienceScreen .audience-unified-board{height:min(21vh,150px)!important;min-height:100px!important}
 }
 
 </style>

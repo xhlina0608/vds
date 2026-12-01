@@ -1,0 +1,26 @@
+PERBAIKAN YANG BENAR — 2, 3, DAN 4 BARANG DALAM SATU TABEL
+===========================================================
+
+ATURAN TAMPILAN:
+- 1 barang: tetap menggunakan tampilan lama (tidak diubah).
+- 2 barang: SATU bingkai tabel dengan 2 kolom hadiah di dalamnya.
+- 3 barang: SATU bingkai tabel dengan 3 kolom hadiah di dalamnya.
+- 4 barang: SATU bingkai tabel dengan 4 kolom hadiah di dalamnya.
+- 5 barang: tetap menggunakan layout 5 kolom yang sudah ada.
+- 10 barang: tetap menggunakan layout 5 kolom x 2 baris yang sudah ada.
+
+PENTING:
+- Jumlah barang berarti jumlah kolom hadiah, BUKAN jumlah tabel terpisah.
+- Untuk 2/3/4 barang, ukuran keseluruhan bingkai mengikuti ukuran ringkas tabel 1 barang.
+- Setiap kolom hadiah tetap memiliki nama hadiah, Nama Pemenang, dan Nomor Kupon.
+- Tampilan menyesuaikan layar landscape dan portrait.
+- Renderer 1, 5, dan 10 barang tidak diubah.
+- Data, kelompok admin, publikasi, pemenang, database, dan konfigurasi Supabase tidak diubah.
+
+CARA DEPLOY:
+1. Backup project/repository saat ini.
+2. Extract ZIP.
+3. Ganti hanya file undian/index.html pada project dengan file undian/index.html dari ZIP.
+4. Jangan mengganti index.html utama di root VDS.
+5. Deploy ulang ke Vercel.
+6. Buka /undian/?mode=audience dan lakukan hard refresh (Ctrl+F5).
