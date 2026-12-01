@@ -1912,5 +1912,18 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
  #audienceScreen .audience-unified-board{height:min(21vh,150px)!important;min-height:100px!important}
 }
 
+
+/* VDS MOBILE + TABLET PORTRAIT BACKGROUND FINAL OVERRIDE
+   Use the same original full artwork as desktop (red rays, side waves and gift footer),
+   scaled to the entire portrait canvas. Applies to phones and portrait tablets. */
+@media (orientation: portrait) and (max-width: 1100px) {
+  #audienceScreen, #audienceScreen .audience-canvas { background-color:#b90000 !important; }
+  #audienceScreen .audience-canvas {
+    background-image:url('mobile-audience-background.jpg') !important;
+    background-size:100% 100% !important;
+    background-position:center center !important;
+    background-repeat:no-repeat !important;
+  }
+}
 </style>
 </body></html>
