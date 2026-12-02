@@ -2189,5 +2189,44 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
     background-repeat:no-repeat !important;
   }
 }
+
+/* V8 FINAL: satu-satunya layer gambar mobile ialah .audience-canvas. */
+@media (max-width:700px) and (orientation:portrait){
+  html, body.audience-mode{
+    width:100%!important;height:100%!important;min-height:100%!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;
+    background:transparent!important;
+  }
+  body.audience-mode #audienceScreen{
+    position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+    min-height:100svh!important;display:flex!important;align-items:stretch!important;
+    justify-content:stretch!important;overflow:hidden!important;background:transparent!important;
+  }
+  body.audience-mode #audienceScreen .audience-canvas{
+    position:relative!important;isolation:isolate!important;
+    width:100vw!important;height:100dvh!important;min-width:0!important;min-height:0!important;
+    max-width:none!important;max-height:none!important;aspect-ratio:auto!important;
+    background-color:#8f0000!important;
+    background-image:url('mobile-audience-background-portrait-v7.jpg?v=8')!important;
+    background-repeat:no-repeat!important;background-position:center center!important;
+    background-size:100% 100%!important;overflow:hidden!important;
+  }
+  /* Hapus semua lapisan gambar lama/pseudo agar tidak ada background kedua. */
+  body.audience-mode #audienceScreen,
+  body.audience-mode #audienceScreen .audience-canvas:before,
+  body.audience-mode #audienceScreen .audience-canvas:after,
+  body.audience-mode #audienceScreen .audience-canvas::before,
+  body.audience-mode #audienceScreen .audience-canvas::after{
+    background-image:none!important;
+  }
+  body.audience-mode #audienceScreen .audience-canvas:before,
+  body.audience-mode #audienceScreen .audience-canvas:after,
+  body.audience-mode #audienceScreen .audience-canvas::before,
+  body.audience-mode #audienceScreen .audience-canvas::after{
+    content:none!important;display:none!important;
+  }
+  /* Pertahankan judul HTML tunggal di atas; background gambar tidak mengandung teks. */
+  body.audience-mode #audienceScreen .audience-mobile-congrats{z-index:8!important}
+}
 </style>
 </body></html>

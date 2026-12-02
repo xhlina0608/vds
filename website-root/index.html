@@ -1088,7 +1088,46 @@ async function exportCatalogPDF(){
    #catalogPdfExportRoot td.name{padding:10px 16px;color:#172d43;font-family:'Microsoft YaHei','SimHei','Noto Sans SC',Arial,sans-serif;font-size:21px;font-weight:600;white-space:nowrap}
    #catalogPdfExportRoot td.price{padding:10px 14px;text-align:right;color:#17344d;font-family:Arial,sans-serif;font-size:18px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
    #catalogPdfExportRoot tr:nth-child(even){background:#f1f5f9}
-  </style>`+pages.map((page,pageIndex)=>`<section class="catalog-pdf-page"><table><colgroup><col style="width:10%"><col style="width:58%"><col style="width:32%"></colgroup><thead><tr><th>NO</th><th>BARANG</th><th>HARGA</th></tr></thead><tbody>${page.map((r,i)=>{const n=pageIndex*perPage+i;return `<tr><td style="text-align:center">${n+1}</td><td class="name" lang="zh-CN">${esc(r.name)}</td><td class="price">${formatPrice(r.price)}</td></tr>`}).join('')}</tbody></table></section>`).join('');
+  
+/* V8 FINAL: satu-satunya layer gambar mobile ialah .audience-canvas. */
+@media (max-width:700px) and (orientation:portrait){
+  html, body.audience-mode{
+    width:100%!important;height:100%!important;min-height:100%!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;
+    background:transparent!important;
+  }
+  body.audience-mode #audienceScreen{
+    position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+    min-height:100svh!important;display:flex!important;align-items:stretch!important;
+    justify-content:stretch!important;overflow:hidden!important;background:transparent!important;
+  }
+  body.audience-mode #audienceScreen .audience-canvas{
+    position:relative!important;isolation:isolate!important;
+    width:100vw!important;height:100dvh!important;min-width:0!important;min-height:0!important;
+    max-width:none!important;max-height:none!important;aspect-ratio:auto!important;
+    background-color:#8f0000!important;
+    background-image:url('mobile-audience-background-portrait-v7.jpg?v=8')!important;
+    background-repeat:no-repeat!important;background-position:center center!important;
+    background-size:100% 100%!important;overflow:hidden!important;
+  }
+  /* Hapus semua lapisan gambar lama/pseudo agar tidak ada background kedua. */
+  body.audience-mode #audienceScreen,
+  body.audience-mode #audienceScreen .audience-canvas:before,
+  body.audience-mode #audienceScreen .audience-canvas:after,
+  body.audience-mode #audienceScreen .audience-canvas::before,
+  body.audience-mode #audienceScreen .audience-canvas::after{
+    background-image:none!important;
+  }
+  body.audience-mode #audienceScreen .audience-canvas:before,
+  body.audience-mode #audienceScreen .audience-canvas:after,
+  body.audience-mode #audienceScreen .audience-canvas::before,
+  body.audience-mode #audienceScreen .audience-canvas::after{
+    content:none!important;display:none!important;
+  }
+  /* Pertahankan judul HTML tunggal di atas; background gambar tidak mengandung teks. */
+  body.audience-mode #audienceScreen .audience-mobile-congrats{z-index:8!important}
+}
+</style>`+pages.map((page,pageIndex)=>`<section class="catalog-pdf-page"><table><colgroup><col style="width:10%"><col style="width:58%"><col style="width:32%"></colgroup><thead><tr><th>NO</th><th>BARANG</th><th>HARGA</th></tr></thead><tbody>${page.map((r,i)=>{const n=pageIndex*perPage+i;return `<tr><td style="text-align:center">${n+1}</td><td class="name" lang="zh-CN">${esc(r.name)}</td><td class="price">${formatPrice(r.price)}</td></tr>`}).join('')}</tbody></table></section>`).join('');
   document.body.appendChild(wrapper);
   // Use the browser's real CJK font fallback; the previous embedded subset contained only a handful of Chinese glyphs.
   const sample=rows.map(r=>r.name).join(' ');
