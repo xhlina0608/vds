@@ -1,0 +1,10 @@
+3-BACKUP/
+website-root/
+2-SUPABASE/
+supabase/
+*.sql
+*.ts
+vds-api/
+scripts-check*.js
+*.txt
+*.md
