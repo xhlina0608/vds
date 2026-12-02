@@ -658,7 +658,7 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
     position:relative!important; width:100vw!important; height:100dvh!important;
     min-width:0!important; min-height:0!important; max-width:none!important; max-height:none!important;
     aspect-ratio:auto!important; container-type:normal!important;
-    background-image:url('mobile-audience-background-portrait-v2.jpg')!important;
+    background-image:url('mobile-audience-background-portrait-v3.jpg')!important;
     background-size:100% 100%!important; background-position:center!important; background-repeat:no-repeat!important;
   }
   /* The greeting is already printed into the portrait artwork. */
@@ -1646,7 +1646,7 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
     position:relative!important; width:100vw!important; height:100dvh!important;
     min-width:0!important; min-height:0!important; max-width:none!important; max-height:none!important;
     aspect-ratio:auto!important; container-type:normal!important;
-    background-image:url('mobile-audience-background-portrait-v2.jpg')!important;
+    background-image:url('mobile-audience-background-portrait-v3.jpg')!important;
     background-size:100% 100%!important; background-position:center!important; background-repeat:no-repeat!important;
   }
   /* The greeting is already printed into the portrait artwork. */
@@ -1919,10 +1919,18 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
 @media (orientation: portrait) and (max-width: 1100px) {
   #audienceScreen, #audienceScreen .audience-canvas { background-color:#b90000 !important; }
   #audienceScreen .audience-canvas {
-    background-image:url('mobile-audience-background.jpg') !important;
+    background-image:url('mobile-audience-background-portrait-v3.jpg') !important;
     background-size:100% 100% !important;
     background-position:center center !important;
     background-repeat:no-repeat !important;
+  }
+}
+/* Tablet portrait: preserve artwork proportions; red canvas fills side gutters. */
+@media (orientation: portrait) and (min-width: 701px) and (max-width: 1100px) {
+  #audienceScreen .audience-canvas {
+    background-size:auto 100% !important;
+    background-position:center center !important;
+    background-color:#b90000 !important;
   }
 }
 </style>
