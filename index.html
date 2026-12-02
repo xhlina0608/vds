@@ -1783,6 +1783,16 @@ function hasPermission(key){
  if(key!=='siteBidding'&&key!=='siteDana'&&key!=='siteUndian'){const siteKey=currentSite==='dana'?'siteDana':'siteBidding';if(permissions[siteKey]===true)return true;}
  return permissions[key]===true;
 }
+function allowedWebsiteCount(){return ['siteBidding','siteDana','siteUndian'].filter(k=>hasPermission(k)).length;}
+function showWebsitePortal(){
+ document.getElementById('login').style.display='none';document.getElementById('app').style.display='none';document.getElementById('sitePortal').style.display='grid';
+ document.getElementById('portalGreeting').textContent='Login sebagai '+currentUser+' — pilih website yang ingin dibuka.';
+ const bs=document.querySelectorAll('#sitePortal .loginbox>div button');
+ if(bs[0])bs[0].style.display=(isAdmin()||hasPermission('siteBidding'))?'':'none';
+ if(bs[1])bs[1].style.display=(isAdmin()||hasPermission('siteDana'))?'':'none';
+ if(bs[2])bs[2].style.display=(isAdmin()||hasPermission('siteUndian'))?'':'none';
+ document.getElementById('portalError').textContent='';setRoleUI();
+}
 function requirePermission(key){
  if(!currentUser){alert('Silakan login terlebih dahulu.');return false;}
  if(!hasPermission(key)){alert('Akses ditolak. Admin belum memberikan izin untuk fitur ini.');return false;}
@@ -3127,7 +3137,7 @@ async function openSite(site, inNewTab=false){
  currentSite=site;document.body.classList.toggle('site-dana',site==='dana');try{localStorage.setItem('vds_last_site',site);const saved=JSON.parse(localStorage.getItem('vds_remembered_session')||'{}');saved.site=site;localStorage.setItem('vds_remembered_session',JSON.stringify(saved));}catch(e){}
  // Tombol pindah website hanya tampil bila akun memang memiliki akses ke KEDUA website.
  const switchBtn=document.getElementById('portalSwitchBtn');
- if(switchBtn)switchBtn.style.display=(isAdmin()||(hasPermission('siteBidding')&&hasPermission('siteDana')))?'':'none';
+ if(switchBtn)switchBtn.style.display=(isAdmin()||allowedWebsiteCount()>=2)?'':'none';
  vdsSyncNote('Memuat data '+(site==='dana'?'Dana Paramita':'Bidding')+'…',0);
  try{
   await vdsLoadCloud(site);
@@ -3158,7 +3168,7 @@ async function openUndianVDS(){
  window.open(new URL('./undian/',window.location.href).href,'_blank','noopener');
 }
 async function backToPortal(){
- if(!isAdmin()&&!(hasPermission('siteBidding')&&hasPermission('siteDana')))return;
+ if(!isAdmin()&&allowedWebsiteCount()<2)return;
  // Simpan snapshot website yang sedang dibuka SEBELUM currentSite berubah.
  // Ini mencegah debounce save menulis data Bidding ke Dana (atau sebaliknya).
  const previousSite=currentSite;
@@ -3409,14 +3419,13 @@ async function vdsRestoreRememberedSession(){
  const site=['bidding','dana'].includes(saved.site)?saved.site:(localStorage.getItem('vds_last_site')||'');
  try{
   // A small authenticated read verifies that the stored token is still valid.
-  await vdsApi('get-state',{site:site==='dana'?'dana':'bidding'},token);
+  const savedPermissions=saved.profile.permissions||{};
+  const verifySite=site==='dana'?'dana':(site==='bidding'?'bidding':(savedPermissions.siteBidding===true||['admin','administrator','superadmin','super_admin','owner'].includes(String(saved.role||saved.profile.role||'').toLowerCase())?'bidding':'dana'));
+  await vdsApi('get-state',{site:verifySite},token);
   document.getElementById('login').style.display='none';
-  if(site){await openSite(site,true);}
-  else{
-   document.getElementById('sitePortal').style.display='grid';
-   document.getElementById('portalGreeting').textContent='Login sebagai '+currentUser+' — pilih website yang ingin dibuka.';
-   setRoleUI();
-  }
+  const forcePortal=new URLSearchParams(location.search).get('select-website')==='1';
+  if(site&&!forcePortal){await openSite(site,true);}
+  else{showWebsitePortal();if(forcePortal){history.replaceState(null,'',location.pathname+location.hash);}}
  }catch(e){
   // Jangan hapus sesi tersimpan otomatis. Koneksi sementara yang gagal
   // tidak boleh membuat pengguna logout; tombol Logout tetap menjadi cara keluar.

@@ -1142,7 +1142,7 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
 </style></head><body>
 <header class="hero"><div class="eyebrow">VIHARA DHARMA SHANTI</div><h1>Hasil Undian Sumbangan Berhadiah</h1><p>Tanjung Batu Kundur · Tahun 2026</p></header>
 <main class="wrap"><section class="panel">
-<div class="top-actions"><div class="top-title"><strong>Daftar Hadiah & Pemenang</strong><div class="small" id="viewLabel">Informasi hasil undian</div></div><div class="admin-tools"><button class="btn light" id="adminBtn">Login Admin</button></div><div class="admin-tools backup-tools-top hidden" id="backupTools"><button class="btn light" id="exportBtn">Unduh backup data</button><label class="btn light" for="importFile">Pulihkan backup</label><input id="importFile" type="file" accept="application/json" class="hidden"><button class="btn gold" id="printBtn">Export PDF / Cetak</button><button class="btn light" id="standbyAudienceBtn" type="button" onclick="openAudienceStandby()">Mode Background / Standby</button><button class="btn light" id="openAudienceBtn" type="button" onclick="openAudienceScreen()">Lihat layar penonton</button><button class="btn light" id="logoutBtn">Keluar Admin</button></div></div>
+<div class="top-actions"><div class="top-title"><strong>Daftar Hadiah & Pemenang</strong><div class="small" id="viewLabel">Informasi hasil undian</div></div><div class="admin-tools"><button class="btn light" id="adminBtn">Login Admin</button><button class="btn light hidden" id="chooseWebsiteBtn" type="button" onclick="window.location.href='../?select-website=1'">Pilih Website</button></div><div class="admin-tools backup-tools-top hidden" id="backupTools"><button class="btn light" id="exportBtn">Unduh backup data</button><label class="btn light" for="importFile">Pulihkan backup</label><input id="importFile" type="file" accept="application/json" class="hidden"><button class="btn gold" id="printBtn">Export PDF / Cetak</button><button class="btn light" id="standbyAudienceBtn" type="button" onclick="openAudienceStandby()">Mode Background / Standby</button><button class="btn light" id="openAudienceBtn" type="button" onclick="openAudienceScreen()">Lihat layar penonton</button><button class="btn light" id="logoutBtn">Keluar Admin</button></div></div>
 <div class="stats"><div class="stat"><b>120</b><span>Nomor undian</span></div><div class="stat"><b id="groupCount">15</b><span>Kelompok hadiah</span></div><div class="stat"><b id="winnerCount">0</b><span>Pemenang terinput</span></div></div>
 <div id="adminNotice" class="notice hidden">Mode admin aktif. Daftar barang diurutkan dari nomor 120 ke 001. Edit langsung pada tabel dan tekan Simpan pada baris yang diubah. Gunakan scroll halaman browser untuk melihat seluruh daftar.</div>
 <div class="toolbar"><input id="search" class="field" placeholder="Cari nama barang, nomor kupon, atau pemenang…"><select id="group"><option value="">Semua kelompok</option></select><button class="btn gold hidden" id="publishGroupBtn" type="button">Tampilkan kelompok ke layar</button><div class="category-manage-bar" id="categoryManageBar"><button class="btn light" id="manageCategoriesBtn" type="button">＋ Kelola nama kelompok</button></div><button class="btn" id="reset">Reset filter</button></div>
@@ -1502,12 +1502,13 @@ const SB_URL='https://gmpedvbzmgrpwsgsyszj.supabase.co';
 const SB_KEY='sb_publishable_KGUwbiUBXU69OPMWn2Irgw_RnEc9Lqp';
 const audienceModeNow=new URLSearchParams(location.search).get('mode')==='audience';
 let token=localStorage.getItem('vds_access_token')||sessionStorage.getItem('vds_access_token')||'';
-let userId='',role='',undianPermissions={},cloudReady=false,cloudBusy=false,cloudClient=null;
+let userId='',role='',undianPermissions={},cloudReady=false,cloudBusy=false,cloudClient=null,undianRealtimeChannel=null,undianRealtimeTimer=null,undianRealtimePending=false;
 function canUndian(key){return role==='admin'||undianPermissions[key]===true;}
 // The original page renderer lives outside this IIFE; expose the authenticated checker globally.
 window.canUndian = canUndian;
 function canEditUndian(){return ['undianEditPrize','undianManageGroups','undianEditWinner'].some(canUndian);}
 function canUseUndianPanel(){return ['undianEditPrize','undianManageGroups','undianEditWinner','undianDeleteWinner','undianPublish','undianStandby','undianPrint','undianBackupExport','undianBackupRestore'].some(canUndian);}
+function hasMultiWebsiteAccess(){try{const saved=JSON.parse(localStorage.getItem('vds_remembered_session')||'{}');const profile=saved.profile||{};const r=String(saved.role||profile.role||'').toLowerCase();if(['admin','administrator','superadmin','super_admin','owner'].includes(r))return true;const p=profile.permissions||{};return ['siteBidding','siteDana','siteUndian'].filter(k=>p[k]===true).length>=2;}catch(_){return false;}}
 // Snapshot data already present in this browser BEFORE reading Supabase.
 // This prevents an empty cloud response from erasing older local entries.
 const cloneData=value=>JSON.parse(JSON.stringify(value));
@@ -1538,6 +1539,7 @@ function unlockAdmin(){
  document.getElementById('vdsSsoGate')?.remove();
  $('adminBtn')?.classList.add('hidden');
  $('logoutBtn')?.classList.add('hidden');
+ const choose=$('chooseWebsiteBtn');if(choose)choose.classList.toggle('hidden',!hasMultiWebsiteAccess());
 }
 
 async function refreshTokenIfNeeded(){
@@ -1631,18 +1633,49 @@ async function loadCloud(){
    refreshGroupSelects();render();$('logoutBtn')?.classList.add('hidden');
   }
   cloudReady=true;clearNoticeVDS();
-  if(window.supabase?.createClient){
-   cloudClient=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
-   if(token&&!audienceModeNow)await cloudClient.realtime.setAuth(token);
-   cloudClient.channel('undian-publication-live').on('postgres_changes',{event:'*',schema:'public',table:'undian_audience_publication',filter:'id=eq.1'},payload=>{
-    const next=payload.new?.payload;if(next)applyPublication(next);
-   }).subscribe();
-  }
+  setupUndianRealtime();
  }catch(e){
   console.error('[Undian VDS]',e);
   if(audienceModeNow){noticeVDS('Layar penonton gagal memuat hasil: '+(e.message||'Periksa koneksi.'));}
   else showGate(e.message||'Tidak dapat memverifikasi sesi VDS.');
- }finally{cloudBusy=false;}
+ }finally{cloudBusy=false;if(undianRealtimePending){undianRealtimePending=false;scheduleUndianCloudReload();}}
+}
+function scheduleUndianCloudReload(){
+ if(audienceModeNow)return;
+ if(undianRealtimeTimer)clearTimeout(undianRealtimeTimer);
+ undianRealtimeTimer=setTimeout(async()=>{
+  undianRealtimeTimer=null;
+  if(cloudBusy){undianRealtimePending=true;return;}
+  const active=document.activeElement,activeRow=active?.closest?.('tr[data-admin-row]');
+  const draft=activeRow&&active?.dataset?.field?{no:activeRow.dataset.adminRow,field:active.dataset.field,value:active.value}:null;
+  undianRealtimePending=false;
+  await loadCloud();
+  if(draft){const input=document.querySelector(`tr[data-admin-row="${draft.no}"] [data-field="${draft.field}"]`);if(input){input.value=draft.value;input.focus({preventScroll:true});}}
+ },220);
+}
+function setupUndianRealtime(){
+ if(!window.supabase?.createClient)return;
+ if(!cloudClient)cloudClient=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false},realtime:{params:{eventsPerSecond:5}}});
+ if(token&&!audienceModeNow)cloudClient.realtime.setAuth(token).catch(()=>{});
+ if(undianRealtimeChannel)return;
+ let channel=cloudClient.channel(audienceModeNow?'undian-audience-live':'undian-admin-live');
+ channel=channel.on('postgres_changes',{event:'*',schema:'public',table:'undian_audience_publication',filter:'id=eq.1'},msg=>{
+  const next=msg.new?.payload;
+  if(next){if(audienceModeNow)applyPublication(next);else localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(next));}
+ });
+ if(!audienceModeNow){
+  ['undian_winners','undian_prizes','undian_prize_groups'].forEach(table=>{
+   channel=channel.on('postgres_changes',{event:'*',schema:'public',table},()=>scheduleUndianCloudReload());
+  });
+ }
+ undianRealtimeChannel=channel.subscribe((status,err)=>{
+  if(status==='SUBSCRIBED'){
+   if(!audienceModeNow)noticeVDS('Realtime aktif · perubahan User lain akan masuk otomatis.',2600);
+  }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+   console.warn('[Undian Realtime]',status,err||'');
+   if(!audienceModeNow)noticeVDS('Realtime terputus. Data tetap tersimpan di Supabase; sambungkan ulang atau muat ulang halaman.',5000);
+  }
+ });
 }
 function applyPublication(payload){
  if(!payload||typeof payload!=='object')payload={mode:'standby'};
