@@ -1963,5 +1963,67 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
     font-size:clamp(12px,1.25vw,19px) !important;
   }
 }
+
+
+/* VDS 2026-12-02 FINAL MOBILE POLISH
+   Calm the portrait artwork and reduce the one-prize/one-winner card footprint.
+   Group layouts, desktop/TV landscape, data and publishing logic are untouched. */
+@media (orientation: portrait) and (max-width: 900px) {
+  #audienceScreen .audience-canvas {
+    background-color:#990000 !important;
+    background-image:url('mobile-audience-background-portrait-v3.jpg') !important;
+    background-size:100% 100% !important;
+    background-position:center center !important;
+    background-repeat:no-repeat !important;
+  }
+  /* Remove the extra CSS sunburst that was making the centre look noisy.
+     The artwork already contains its own subtle light and lower ornaments. */
+  #audienceScreen .audience-canvas:before {
+    display:none !important;
+    content:none !important;
+    background:none !important;
+  }
+  #audienceScreen .audience-canvas.single-winner #audienceEntries {
+    left:8% !important; right:8% !important; top:24% !important;
+    width:auto !important; height:auto !important;
+    align-items:center !important; justify-content:flex-start !important;
+    gap:clamp(8px,1.35vh,13px) !important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-prize-banner {
+    width:88% !important; max-width:88% !important;
+    padding:clamp(7px,1.6vw,11px) 3% !important;
+    border-radius:15px !important;
+    font-size:clamp(13px,3.5vw,18px) !important;
+    line-height:1.12 !important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-tables {
+    width:100% !important; height:auto !important;
+    flex:0 0 auto !important; align-items:center !important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-table {
+    width:86% !important; max-width:440px !important;
+    height:clamp(112px,18vh,154px) !important;
+    min-height:0 !important; max-height:none !important;
+    padding:7px !important; gap:5px !important;
+    grid-template-rows:34% minmax(0,66%) !important;
+    border-width:2px !important; border-radius:15px !important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-table-head {
+    font-size:clamp(11px,3vw,15px) !important;
+    line-height:1.05 !important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-row {
+    font-size:clamp(13px,3.4vw,17px) !important;
+    line-height:1.08 !important; border-radius:10px !important;
+  }
+}
+@media (orientation: portrait) and (min-width: 701px) and (max-width: 1100px) {
+  #audienceScreen .audience-canvas {
+    background-image:url('mobile-audience-background-tablet-v4.jpg') !important;
+    background-size:100% 100% !important;
+    background-position:center center !important;
+    background-repeat:no-repeat !important;
+  }
+}
 </style>
 </body></html>
