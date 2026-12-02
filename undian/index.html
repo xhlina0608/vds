@@ -1067,7 +1067,79 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
   }
 }
 
-</style><!-- V74: restored original canvas background from V62 --></head><body>
+</style><!-- V74: restored original canvas background from V62 --><style id="vds-mobile-portrait-v7">
+/* VDS MOBILE PORTRAIT V7 — authoritative final override.
+   Replaces the conflicting legacy portrait rules instead of layering another old background. */
+@media (orientation: portrait) and (max-width: 1100px) {
+  #audienceScreen {
+    position:fixed!important; inset:0!important; width:100vw!important; height:100dvh!important;
+    overflow:hidden!important; background:#9f0000!important;
+  }
+  #audienceScreen .audience-canvas {
+    position:relative!important; width:100vw!important; height:100dvh!important;
+    min-width:0!important; min-height:0!important; max-width:none!important; max-height:none!important;
+    aspect-ratio:auto!important; container-type:normal!important;
+    background-color:#9f0000!important;
+    background-image:url('mobile-audience-background-portrait-v7.jpg')!important;
+    background-size:100% 100%!important; background-position:center center!important;
+    background-repeat:no-repeat!important; overflow:hidden!important;
+  }
+  #audienceScreen .audience-canvas:before,
+  #audienceScreen .audience-canvas:after {display:none!important;content:none!important;background:none!important}
+  /* The new artwork intentionally has no lettering; render the greeting as live text. */
+  #audienceScreen .audience-mobile-congrats {
+    display:flex!important; position:absolute!important; z-index:8!important;
+    left:5%!important; right:5%!important; top:3.2%!important; height:7.2%!important;
+    align-items:center!important; justify-content:center!important; text-align:center!important;
+    color:#fff9ed!important; font-family:Georgia,'Times New Roman',serif!important;
+    font-style:italic!important; font-weight:900!important;
+    font-size:clamp(22px,5.5vw,39px)!important; line-height:1.04!important;
+    letter-spacing:-.35px!important; text-shadow:0 2px 0 #790000,0 4px 5px #390000,0 0 10px #ffb52c!important;
+    pointer-events:none!important;
+  }
+  #audienceScreen .audience-prize-title {display:none!important}
+  /* Mixed 2–10 item groups: compact board under the prize heading. */
+  #audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-rows-board) {
+    left:4%!important; right:4%!important; top:15.5%!important; width:92%!important;
+    height:72%!important; display:flex!important; flex-direction:column!important;
+    align-items:center!important; justify-content:flex-start!important;
+    gap:clamp(7px,1.1vh,11px)!important; transform:none!important; box-sizing:border-box!important;
+  }
+  #audienceScreen .audience-canvas.group-mode #audienceEntries:has(.audience-group-rows-board) .audience-group-heading {
+    flex:0 0 auto!important; max-width:92%!important; font-size:clamp(14px,4vw,19px)!important;
+    line-height:1.08!important; padding:.25em .75em!important; margin:0!important;
+  }
+  #audienceScreen .audience-group-rows-board {
+    width:92vw!important; max-width:92vw!important;
+    height:min(calc(7vh + var(--group-row-count)*4.1vh),47vh)!important;
+    min-height:112px!important; max-height:47vh!important; flex:0 0 auto!important;
+    padding:5px!important; border-width:2px!important; border-radius:13px!important;
+    grid-template-rows:clamp(30px,7vw,39px) minmax(0,1fr)!important;
+    gap:3px!important; box-sizing:border-box!important;
+  }
+  #audienceScreen .audience-group-rows-head {font-size:clamp(10px,2.9vw,14px)!important;line-height:1.05!important}
+  #audienceScreen .audience-group-data-row {font-size:clamp(9px,2.55vw,13px)!important;line-height:1.08!important;border-radius:6px!important}
+  #audienceScreen .audience-group-rows-head span,
+  #audienceScreen .audience-group-data-row span {padding:1px 3px!important;overflow-wrap:anywhere!important}
+  /* One-prize layout: keep the panel modest and leave the new artwork visible. */
+  #audienceScreen .audience-canvas.single-winner #audienceEntries {
+    left:7%!important; right:7%!important; top:21%!important; width:auto!important;
+    height:auto!important; transform:none!important; gap:clamp(7px,1.2vh,11px)!important;
+    align-items:center!important; justify-content:flex-start!important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-prize-banner {
+    width:88%!important; max-width:88%!important; padding:7px 3%!important;
+    font-size:clamp(13px,3.6vw,17px)!important; line-height:1.1!important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-table {
+    width:86%!important; max-width:440px!important; height:clamp(112px,17vh,145px)!important;
+    max-height:none!important; min-height:0!important; padding:7px!important; gap:5px!important;
+    grid-template-rows:34% minmax(0,66%)!important;
+  }
+  #audienceScreen .audience-canvas.single-winner .audience-table-head {font-size:clamp(10px,2.8vw,13px)!important}
+  #audienceScreen .audience-canvas.single-winner .audience-row {font-size:clamp(12px,3.2vw,15px)!important;line-height:1.08!important}
+}
+</style></head><body>
 <header class="hero"><div class="eyebrow">VIHARA DHARMA SHANTI</div><h1>Hasil Undian Sumbangan Berhadiah</h1><p>Tanjung Batu Kundur · Tahun 2026</p></header>
 <main class="wrap"><section class="panel">
 <div class="top-actions"><div class="top-title"><strong>Daftar Hadiah & Pemenang</strong><div class="small" id="viewLabel">Informasi hasil undian</div></div><div class="admin-tools"><button class="btn light" id="adminBtn">Login Admin</button></div><div class="admin-tools backup-tools-top hidden" id="backupTools"><button class="btn light" id="exportBtn">Unduh backup data</button><label class="btn light" for="importFile">Pulihkan backup</label><input id="importFile" type="file" accept="application/json" class="hidden"><button class="btn gold" id="printBtn">Export PDF / Cetak</button><button class="btn light" id="standbyAudienceBtn" type="button" onclick="openAudienceStandby()">Mode Background / Standby</button><button class="btn light" id="openAudienceBtn" type="button" onclick="openAudienceScreen()">Lihat layar penonton</button><button class="btn light" id="logoutBtn">Keluar Admin</button></div></div>
