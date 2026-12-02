@@ -1234,8 +1234,7 @@ function readAdminRow(no){
 function validateAdminData(d,no){
  if(!d.prize)return `Nama barang nomor ${no} wajib diisi.`;
  if(!Number.isInteger(d.group)||!GROUPS.some(g=>g.id===d.group))return `Kategori nomor ${no} tidak valid.`;
- if(!d.coupon)return `Nomor kupon nomor ${no} wajib diisi.`;
- if(!/^\d{1,5}$/.test(d.coupon))return `Nomor kupon nomor ${no} wajib berupa 1 sampai 5 angka.`;
+ if(d.coupon&&!/^\d{1,5}$/.test(d.coupon))return `Nomor kupon nomor ${no} maksimal 5 angka dan hanya boleh berisi angka.`;
  if(d.phone&&!/^\d{1,15}$/.test(d.phone))return `Nomor HP nomor ${no} maksimal 15 angka.`;
  return '';
 }
@@ -1349,7 +1348,7 @@ function prizeNames(){return [...new Set(PRIZES.map(p=>String(p.prize||'').trim(
 function refreshAudiencePrizeOptions(){}
 function getAudienceState(){try{return JSON.parse(localStorage.getItem(AUDIENCE_STATE_KEY)||'null')||{prize:'',page:0}}catch(e){return {prize:'',page:0}}}
 function setAudienceState(patch){const old=getAudienceState();const next={...old,...patch,updatedAt:Date.now()};localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(next));renderAudience();}
-function winnersForPrize(prize){return PRIZES.filter(p=>String(p.prize||'').trim()===String(prize||'').trim()).sort((a,b)=>a.no-b.no).map(p=>({no:p.no,prize:p.prize,...(winners[p.no]||{})})).filter(x=>String(x.name||'').trim());}
+function winnersForPrize(prize){return PRIZES.filter(p=>String(p.prize||'').trim()===String(prize||'').trim()).sort((a,b)=>a.no-b.no).map(p=>({no:p.no,prize:p.prize,...(winners[p.no]||{})})).filter(x=>/^\d{1,5}$/.test(String(x.coupon||'').trim()));}
 function renderAudience(){
  if(!audienceMode)return;
  const state=getAudienceState();
@@ -1403,7 +1402,7 @@ function renderAudience(){
      const slot=(Array.isArray(item.slots)?item.slots:[])[0]||{};
      return {...slot,label:item.label||''};
    });
-   const filledIndexes=groupRows.map((w,i)=>String(w.name||'').trim()?i:-1).filter(i=>i>=0);
+   const filledIndexes=groupRows.map((w,i)=>String(w.coupon||'').trim()?i:-1).filter(i=>i>=0);
    const highestFilledIndex=filledIndexes.length?Math.max(...filledIndexes):-1;
    const page=highestFilledIndex<0?0:Math.floor(highestFilledIndex/10);
    const from=page*10;
@@ -1669,8 +1668,9 @@ async function saveRowCloud(no,d){
  }
  if(canWinner){
   const w={coupon:String(d.coupon||'').trim(),name:String(d.name||'').trim(),phone:String(d.phone||'').trim()};
-  if(w.coupon||w.name||w.phone){await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:Number(no),coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:new Date().toISOString()})});winners[no]=w;}
-  else if(winners[no]){if(!canUndian('undianDeleteWinner'))throw new Error('Akses menghapus data pemenang belum diberikan oleh Admin.');await request(api('undian_winners','prize_no=eq.'+encodeURIComponent(no)),{method:'DELETE',headers:{Prefer:'return=minimal'}});delete winners[no];}
+  // Simpan tetap boleh walau nomor kupon/nama/HP kosong. Penghapusan hanya melalui tombol Hapus.
+  await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:Number(no),coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:new Date().toISOString()})});
+  winners[no]=w;
  }
  localStorage.setItem(STORE_KEY,JSON.stringify(winners));localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));render();
 }
@@ -1694,7 +1694,10 @@ async function publishSinglePrizeAudience(no,prize){
  const slots=PRIZES.filter(p=>Number(p.group)===Number(prize.group)).sort((a,b)=>a.no-b.no)
    .map(p=>({no:p.no,...(winners[p.no]||{})}));
  if(!slots.length)throw new Error('Tidak ada nomor undian untuk hadiah ini.');
- const current=slots.filter(x=>String(x.name||'').trim()||String(x.coupon||'').trim());
+ const incomplete=slots.find(x=>(String(x.name||'').trim()||String(x.phone||'').trim())&&!/^\d{1,5}$/.test(String(x.coupon||'').trim()));
+ if(incomplete)throw new Error(`Nomor kupon hadiah nomor ${incomplete.no} wajib diisi sebelum ditampilkan (maksimal 5 angka).`);
+ const current=slots.filter(x=>/^\d{1,5}$/.test(String(x.coupon||'').trim()));
+ if(!current.length)throw new Error('Belum ada nomor kupon yang dapat ditampilkan. Isi nomor kupon terlebih dahulu.');
  const old=getAudienceState(),oldMap=old.publishedWinnersByPrize||{},prev=oldMap[key]||{};
  const revealNos=current.filter(x=>!prev[String(x.no)]||prev[String(x.no)].name!==x.name||prev[String(x.no)].coupon!==x.coupon).map(x=>x.no);
  const published={};slots.forEach(x=>published[String(x.no)]={name:String(x.name||''),coupon:String(x.coupon||'')});
@@ -1708,10 +1711,14 @@ async function publishGroupAudience(groupId){
  const groupName=(GROUPS.find(g=>Number(g.id)===id)||{}).name||('Kelompok '+id);
  const groupPrizes=PRIZES.filter(p=>Number(p.group)===id).sort((a,b)=>a.no-b.no);
  if(!groupPrizes.length)throw new Error('Kelompok ini belum memiliki barang.');
- // Satu hadiah tetap memakai tampilan lama; lebih dari satu hadiah ditampilkan bersama dalam satu grup.
+ const incomplete=groupPrizes.find(p=>{const w=winners[p.no]||{};const hasOther=String(w.name||'').trim()||String(w.phone||'').trim();return hasOther&&!/^\d{1,5}$/.test(String(w.coupon||'').trim());});
+ if(incomplete)throw new Error(`Nomor kupon hadiah nomor ${incomplete.no} wajib diisi sebelum ditampilkan (maksimal 5 angka).`);
+ const readyPrizes=groupPrizes.filter(p=>/^\d{1,5}$/.test(String((winners[p.no]||{}).coupon||'').trim()));
+ if(!readyPrizes.length)throw new Error('Belum ada nomor kupon yang dapat ditampilkan. Isi nomor kupon terlebih dahulu.');
+ // Hanya baris dengan nomor kupon valid yang dipublikasikan; nama dan HP boleh kosong.
  if(groupPrizes.length===1){await publishSinglePrizeAudience(groupPrizes[0].no,groupPrizes[0]);return;}
  const old=getAudienceState(),oldMap=old.publishedWinnersByPrize||{},revealNos=[],publishedWinnersByPrize={...oldMap},allWinners={};
- const items=groupPrizes.map(p=>{
+ const items=readyPrizes.map(p=>{
    const label=String(p.prize||'').trim()||'NAMA HADIAH';
    const key=`group-${id}::${p.no}::${label}`;
    const slots=[{no:Number(p.no),...(winners[p.no]||{})}];

@@ -4,7 +4,7 @@ Perubahan:
 - Tidak wajib mengisi 120 nomor undian.
 - Nomor undian dapat diisi acak/tidak berurutan.
 - Simpan, edit, dan kosongkan pemenang tidak lagi dibatasi urutan 120 ke 001.
-- Nomor kupon dan nama pemenang tetap wajib diisi untuk menyimpan pemenang.
+- Nomor kupon boleh kosong saat menyimpan draft; nama pemenang dan nomor HP juga opsional. Nomor kupon wajib diisi (maks. 5 angka) saat publikasi ke layar.
 - Tidak ada perubahan SQL, tabel, atau policy Supabase.
 - Tidak menambah polling/realtime request; perubahan hanya pada validasi antarmuka Undian.
 
