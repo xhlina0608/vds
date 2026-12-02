@@ -10,3 +10,10 @@ Changes in this update:
 
 UPLOAD:
 Extract the ZIP and upload the complete project folder as before. No Supabase migration or SQL change is required. After deployment, refresh the audience screen fully on the phone/tablet.
+
+
+UPDATE V6 - 2 DECEMBER 2026
+- New mobile portrait background v4 and tablet portrait background v5: vertical composition rebalanced; lower ornament begins higher and the empty centre is shortened.
+- Phone group board (2-10 rows) made narrower and shorter while keeping row count responsive.
+- One-winner card made distinctly smaller on phone portrait.
+- Desktop landscape styles and Supabase/data/publish logic are unchanged.
