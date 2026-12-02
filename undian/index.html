@@ -1913,24 +1913,54 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
 }
 
 
-/* VDS MOBILE + TABLET PORTRAIT BACKGROUND FINAL OVERRIDE
-   Use the same original full artwork as desktop (red rays, side waves and gift footer),
-   scaled to the entire portrait canvas. Applies to phones and portrait tablets. */
+/* VDS MOBILE + TABLET PORTRAIT BACKGROUND FIX V5
+   Phones use the tall portrait artwork. Tablets use a matching 3:4 artwork
+   with a softened side-fill so the full screen is covered without stretching. */
 @media (orientation: portrait) and (max-width: 1100px) {
-  #audienceScreen, #audienceScreen .audience-canvas { background-color:#b90000 !important; }
+  #audienceScreen, #audienceScreen .audience-canvas { background-color:#a90000 !important; }
   #audienceScreen .audience-canvas {
     background-image:url('mobile-audience-background-portrait-v3.jpg') !important;
     background-size:100% 100% !important;
     background-position:center center !important;
     background-repeat:no-repeat !important;
   }
+  #audienceScreen .audience-canvas:before {
+    content:'' !important; display:block !important; position:absolute !important;
+    inset:0 !important; z-index:1 !important; pointer-events:none !important;
+    background:repeating-conic-gradient(from -8deg at 50% 77%,
+      rgba(255,205,76,.12) 0deg 1deg, transparent 1deg 8deg);
+    -webkit-mask-image:radial-gradient(ellipse at 50% 77%,#000 0%,rgba(0,0,0,.8) 34%,transparent 70%);
+    mask-image:radial-gradient(ellipse at 50% 77%,#000 0%,rgba(0,0,0,.8) 34%,transparent 70%);
+  }
+  #audienceScreen #audienceEntries { z-index:2 !important; }
 }
-/* Tablet portrait: preserve artwork proportions; red canvas fills side gutters. */
+/* Tablet portrait artwork has a 3:4 ratio and fills the canvas without cropping. */
 @media (orientation: portrait) and (min-width: 701px) and (max-width: 1100px) {
   #audienceScreen .audience-canvas {
-    background-size:auto 100% !important;
+    background-image:url('mobile-audience-background-tablet-v4.jpg') !important;
+    background-size:100% 100% !important;
     background-position:center center !important;
-    background-color:#b90000 !important;
+    background-repeat:no-repeat !important;
+  }
+}
+/* Desktop/laptop: make long prize labels balanced and easier to read. */
+@media (orientation: landscape) and (min-width: 901px) {
+  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,
+  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row {
+    grid-template-columns:minmax(0,.96fr) minmax(0,1.45fr) minmax(0,.94fr) !important;
+  }
+  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-prize {
+    font-size:clamp(11px,1.08vw,16px) !important;
+    line-height:1.08 !important;
+    letter-spacing:-.15px !important;
+    padding:2px 7px !important;
+    overflow-wrap:normal !important;
+    word-break:normal !important;
+    hyphens:none !important;
+  }
+  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-name,
+  #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-coupon {
+    font-size:clamp(12px,1.25vw,19px) !important;
   }
 }
 </style>
