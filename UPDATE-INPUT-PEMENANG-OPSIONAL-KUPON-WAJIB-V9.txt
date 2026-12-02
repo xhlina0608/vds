@@ -1,0 +1,13 @@
+UPDATE V9 — INPUT PEMENANG UNDIAN
+
+Perubahan:
+1. Nomor kupon wajib diisi dan hanya menerima 1–5 angka.
+2. Nama pemenang boleh kosong.
+3. Nomor HP boleh kosong dan maksimal 15 angka.
+4. Input angka otomatis membuang karakter non-angka dan membatasi panjang.
+5. Validasi diterapkan saat Simpan dan Tampilkan kelompok ke layar.
+6. Data dengan nomor kupon saja tetap disimpan ke Supabase dan ikut ditampilkan di layar penonton.
+7. Animasi/reveal tetap dipicu untuk data baru yang memiliki nama atau nomor kupon.
+
+File yang diperbarui: undian/index.html
+Tidak ada perubahan konfigurasi Supabase, tabel, kredensial, login, atau desain background.
