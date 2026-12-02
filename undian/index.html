@@ -38,6 +38,14 @@
 .admin-save-row{background:#e4f0e8;color:#17533e;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
 .tablebox.admin-mode .admin-row-actions .admin-save-row:hover,.tablebox.admin-mode .admin-row-actions .admin-save-row:focus-visible{background:#17533e!important;color:#fff!important;box-shadow:0 3px 9px rgba(23,83,62,.24);outline:2px solid rgba(23,83,62,.16);outline-offset:1px}
 .admin-dirty{box-shadow:inset 3px 0 #c39a45}
+.admin-batch-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;margin:8px 0 12px;border:1px solid #e5d8b7;border-radius:12px;background:#fffaf0}
+.admin-batch-bar>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.admin-batch-bar strong{font-size:13px;color:#604b20}
+.admin-batch-bar span{font-size:11px;color:#7a7160}
+.admin-row-pending td:first-child{box-shadow:inset 3px 0 #c39a45}
+.admin-batch-bar .btn:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){.admin-batch-bar{align-items:stretch;flex-direction:column}.admin-batch-bar .btn{width:100%}}
+
 
 @media(max-width:700px){.admin-table-tools{align-items:stretch}.admin-table-tools .admin-tools{width:100%}.admin-table-tools .btn{flex:1}}
 
@@ -1150,6 +1158,7 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
 <div class="stats"><div class="stat"><b>120</b><span>Nomor undian</span></div><div class="stat"><b id="groupCount">15</b><span>Kelompok hadiah</span></div><div class="stat"><b id="winnerCount">0</b><span>Pemenang terinput</span></div></div>
 <div id="adminNotice" class="notice hidden">Mode admin aktif. Daftar barang diurutkan dari nomor 120 ke 001. Edit langsung pada tabel dan tekan Simpan pada baris yang diubah. Gunakan scroll halaman browser untuk melihat seluruh daftar.</div>
 <div class="toolbar"><input id="search" class="field" placeholder="Cari nama barang, nomor kupon, atau pemenang…"><select id="group"><option value="">Semua kelompok</option></select><button class="btn gold hidden" id="publishGroupBtn" type="button">Tampilkan kelompok ke layar</button><div class="category-manage-bar" id="categoryManageBar"><button class="btn light" id="manageCategoriesBtn" type="button">＋ Kelola nama kelompok</button></div><button class="btn" id="reset">Reset filter</button></div>
+<div class="admin-batch-bar hidden" id="adminBatchBar"><div><strong id="draftCountLabel">Belum ada perubahan yang menunggu disimpan.</strong><span>Input di beberapa baris tidak akan tertimpa saat menyimpan.</span></div><button class="btn gold" id="saveAllPublishBtn" type="button" onclick="saveAllAndShowAudience()">Simpan Semua &amp; Tampilkan</button></div>
 <div class="status" id="status">Menampilkan 120 dari 120 data</div>
 <div class="tablebox" id="tablebox"><table><thead id="tableHead"><tr><th>NO.</th><th>NAMA BARANG</th><th>NOMOR KUPON</th><th>NAMA PEMENANG</th><th>NO. HP</th><th class="adminCol hidden">STATUS / AKSI</th></tr></thead><tbody id="tbody"></tbody></table></div>
 
@@ -1187,13 +1196,18 @@ function loadWinners(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{
 function persist(){localStorage.setItem(STORE_KEY,JSON.stringify(winners));render()}
 const $=id=>document.getElementById(id);
 refreshGroupSelects();
+const adminDrafts=new Map();
+const pendingPublishGroups=new Set();
+let batchSaveBusy=false;
 function render(){
  let q=$('search').value.trim().toLowerCase(),g=$('group').value;
  let filtered=PRIZES.filter(x=>{
-   const w=winners[x.no]||{};
-   return (!g||String(x.group)===g)&&
+   const draft=adminDrafts?.get(Number(x.no));
+   const w=draft||winners[x.no]||{};
+   const prizeName=draft?.prize??x.prize,groupId=draft?.group??x.group;
+   return (!g||String(groupId)===g)&&
      (!q||String(x.no).padStart(3,'0').includes(q)||(w.coupon||'').toLowerCase().includes(q)||
-     x.prize.toLowerCase().includes(q)||(w.name||'').toLowerCase().includes(q)||(w.phone||'').toLowerCase().includes(q));
+     String(prizeName||'').toLowerCase().includes(q)||(w.name||'').toLowerCase().includes(q)||(w.phone||'').toLowerCase().includes(q));
  });
  if(isAdmin)filtered.sort((a,b)=>b.no-a.no);
  $('tablebox').classList.toggle('admin-mode',isAdmin);
@@ -1202,13 +1216,16 @@ function render(){
   :'<tr><th>NO.</th><th>NAMA BARANG</th><th>NOMOR KUPON</th><th>NAMA PEMENANG</th><th>NO. HP</th><th class="adminCol hidden">STATUS / AKSI</th></tr>';
  let rows='';
  filtered.forEach(x=>{
-   const w=winners[x.no]||{};
+   const draft=adminDrafts?.get(Number(x.no));
+   const rowPrize=draft?.prize??x.prize,rowGroup=draft?.group??x.group;
+   const w=draft?{coupon:draft.coupon||'',name:draft.name||'',phone:draft.phone||''}:(winners[x.no]||{});
    if(isAdmin){
-     const categoryOptions=GROUPS.map(g=>`<option value="${g.id}" ${Number(x.group)===g.id?'selected':''}>${esc(g.name)}</option>`).join('');
+     const categoryOptions=GROUPS.map(g=>`<option value="${g.id}" ${Number(rowGroup)===g.id?'selected':''}>${esc(g.name)}</option>`).join('');
      const canPrize=canUndian('undianEditPrize'),canGroup=canUndian('undianManageGroups'),canWinner=canUndian('undianEditWinner');
      const canSave=canPrize||canGroup||canWinner,canPublish=canUndian('undianPublish');
-     const actions=`<td data-label="AKSI"><div class="admin-row-actions">${canSave?`<button class="btn admin-save-row" onclick="saveAdminRow(${x.no})">Simpan</button>`:''}${canPublish?`<button class="btn gold" onclick="saveAndShowAudience(${x.no})">Tampilkan kelompok ke layar</button>`:''}${canUndian('undianDeleteWinner')&&(w.name||w.coupon||w.phone)?`<button class="btn danger" onclick="deleteUndianWinner(${x.no})">Hapus pemenang</button>`:''}</div></td>`;
-     rows+=`<tr data-admin-row="${x.no}"><td data-label="NO."><span class="num">${String(x.no).padStart(3,'0')}</span></td><td data-label="NAMA BARANG"><input class="admin-cell prize-input" data-field="prize" value="${esc(x.prize)}" ${canPrize?'':'disabled'} aria-label="Nama barang nomor ${x.no}"></td><td data-label="KATEGORI"><select class="admin-cell category-input" data-field="group" ${canGroup?'':'disabled'} aria-label="Kategori nomor ${x.no}">${categoryOptions}</select></td><td data-label="NO. KUPON"><input class="admin-cell number-input" data-field="coupon" value="${esc(w.coupon||'')}" ${canWinner?'':'disabled'} inputmode="numeric" maxlength="5" pattern="[0-9]{1,5}" placeholder="Kupon (opsional)"></td><td data-label="NAMA PEMENANG"><input class="admin-cell winner-input" data-field="name" value="${esc(w.name||'')}" ${canWinner?'':'disabled'} placeholder="Nama pemenang"></td><td data-label="NO. HP"><input class="admin-cell number-input" data-field="phone" value="${esc(w.phone||'')}" ${canWinner?'':'disabled'} inputmode="numeric" maxlength="15" pattern="[0-9]{0,15}" placeholder="Nomor HP (opsional)"></td>${actions}</tr>`;
+     const combinedAction=canSave&&canPublish?`<button class="btn gold admin-save-row" onclick="saveAndShowAudience(${x.no})">Simpan &amp; Tampilkan</button>`:`${canSave?`<button class="btn admin-save-row" onclick="saveAdminRow(${x.no})">Simpan</button>`:''}${!canSave&&canPublish?`<button class="btn gold" onclick="publishSavedGroup(${x.no})">Tampilkan kelompok</button>`:''}`;
+     const actions=`<td data-label="AKSI"><div class="admin-row-actions">${combinedAction}${canUndian('undianDeleteWinner')&&(w.name||w.coupon||w.phone)?`<button class="btn danger" onclick="deleteUndianWinner(${x.no})">Hapus pemenang</button>`:''}</div></td>`;
+     rows+=`<tr data-admin-row="${x.no}" class="${draft?'admin-row-pending':''}"><td data-label="NO."><span class="num">${String(x.no).padStart(3,'0')}</span></td><td data-label="NAMA BARANG"><input class="admin-cell prize-input" data-field="prize" value="${esc(rowPrize)}" ${canPrize?'':'disabled'} aria-label="Nama barang nomor ${x.no}"></td><td data-label="KATEGORI"><select class="admin-cell category-input" data-field="group" ${canGroup?'':'disabled'} aria-label="Kategori nomor ${x.no}">${categoryOptions}</select></td><td data-label="NO. KUPON"><input class="admin-cell number-input" data-field="coupon" value="${esc(w.coupon||'')}" ${canWinner?'':'disabled'} inputmode="numeric" maxlength="5" pattern="[0-9]{1,5}" placeholder="Kupon (opsional)"></td><td data-label="NAMA PEMENANG"><input class="admin-cell winner-input" data-field="name" value="${esc(w.name||'')}" ${canWinner?'':'disabled'} placeholder="Nama pemenang"></td><td data-label="NO. HP"><input class="admin-cell number-input" data-field="phone" value="${esc(w.phone||'')}" ${canWinner?'':'disabled'} inputmode="numeric" maxlength="15" pattern="[0-9]{0,15}" placeholder="Nomor HP (opsional)"></td>${actions}</tr>`;
    }else{
      rows+=`<tr><td data-label="NO."><span class="num">${String(x.no).padStart(3,'0')}</span></td><td data-label="NAMA BARANG">${esc(x.prize)}</td><td data-label="NO. KUPON">${w.coupon?`<span class="num">${esc(w.coupon)}</span>`:'<span class="empty">Belum diisi</span>'}</td><td data-label="NAMA PEMENANG">${w.name?`<span class="winner">${esc(w.name.toLocaleUpperCase('id-ID'))}</span>`:'<span class="empty">Belum diumumkan</span>'}</td><td data-label="NO. HP">${w.phone?`<span>${esc(maskPhone(w.phone))}</span>`:'<span class="empty">—</span>'}</td></tr>`;
    }
@@ -1228,12 +1245,35 @@ function render(){
  $('openAudienceBtn').classList.toggle('hidden',!canUndian('undianView'));
  $('publishGroupBtn')?.classList.toggle('hidden',!(isAdmin&&canUndian('undianPublish')&&Boolean($('group').value)));
  $('adminBtn').classList.add('hidden');$('logoutBtn').classList.toggle('hidden',true);
+ updateBatchSaveButton();
 }
 
 function readAdminRow(no){
- const row=document.querySelector(`[data-admin-row="${no}"]`);if(!row)return null;
+ const key=Number(no),row=document.querySelector(`[data-admin-row="${key}"]`);
+ if(!row)return adminDrafts.get(key)||null;
  const get=f=>row.querySelector(`[data-field="${f}"]`)?.value?.trim()||'';
  return {prize:get('prize').toLocaleUpperCase('id-ID'),group:Number(get('group')),coupon:get('coupon').replace(/\D/g,'').slice(0,5),name:get('name').toLocaleUpperCase('id-ID'),phone:get('phone').replace(/\D/g,'').slice(0,15)};
+}
+function captureAdminDraft(row){
+ const no=Number(row?.dataset?.adminRow);if(!Number.isFinite(no))return;
+ const get=f=>row.querySelector(`[data-field="${f}"]`)?.value?.trim()||'';
+ adminDrafts.set(no,{prize:get('prize').toLocaleUpperCase('id-ID'),group:Number(get('group')),coupon:get('coupon').replace(/\D/g,'').slice(0,5),name:get('name').toLocaleUpperCase('id-ID'),phone:get('phone').replace(/\D/g,'').slice(0,15)});
+ row.classList.add('admin-row-pending');
+ updateBatchSaveButton();
+}
+document.addEventListener('input',e=>{const row=e.target?.closest?.('[data-admin-row]');if(row&&e.target.matches('.admin-cell'))captureAdminDraft(row);});
+document.addEventListener('change',e=>{const row=e.target?.closest?.('[data-admin-row]');if(row&&e.target.matches('.admin-cell'))captureAdminDraft(row);});
+function updateBatchSaveButton(){
+ const bar=document.getElementById('adminBatchBar'),btn=document.getElementById('saveAllPublishBtn'),label=document.getElementById('draftCountLabel');
+ if(!bar||!btn||!label)return;
+ const canSave=canUndian('undianEditPrize')||canUndian('undianManageGroups')||canUndian('undianEditWinner');
+ const canPublish=canUndian('undianPublish');
+ const show=isAdmin&&canPublish&&((canSave&&adminDrafts.size>0)||pendingPublishGroups.size>0);
+ bar.classList.toggle('hidden',!show);
+ const count=adminDrafts.size,waiting=pendingPublishGroups.size;
+ label.textContent=count?`${count} baris belum disimpan${waiting?` · ${waiting} kelompok menunggu ditayangkan`:''}`:`${waiting} kelompok sudah tersimpan, menunggu ditayangkan`;
+ btn.textContent=batchSaveBusy?'Sedang menyimpan…':count?'Simpan Semua & Tampilkan ('+count+')':'Tampilkan Ulang Kelompok ('+waiting+')';
+ btn.disabled=batchSaveBusy;
 }
 function validateAdminData(d,no){
  if(!d.prize)return `Nama barang nomor ${no} wajib diisi.`;
@@ -1723,7 +1763,8 @@ window.saveAdminRow=async no=>{
   const d=readAdminRow(no);if(!d)return;
   const err=validateAdminData(d,no);if(err){alert(err);return;}
   await saveRowCloud(no,d);
-  noticeVDS('Data berhasil disimpan ke Supabase. Tekan Tampilkan ke layar untuk memublikasikan hasil.');
+  adminDrafts.delete(Number(no));render();
+  noticeVDS('Data berhasil disimpan ke Supabase.');
  }catch(e){noticeVDS('Gagal menyimpan: '+e.message);}
 };
 async function publishSinglePrizeAudience(no,prize){
@@ -1772,19 +1813,57 @@ async function publishGroupAudience(groupId){
 }
 
 window.saveAndShowAudience=async no=>{
- if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
+ const canSave=canUndian('undianEditPrize')||canUndian('undianManageGroups')||canUndian('undianEditWinner');
+ if(!canSave||!canUndian('undianPublish')){noticeVDS('Akses menyimpan dan menayangkan hasil belum lengkap.');return;}
  try{
   const d=readAdminRow(no);if(!d)return;
   const err=validateAdminData(d,no);if(err){alert(err);return;}
-  const hasWinnerInput=Boolean(String(d.name||'').trim()||String(d.coupon||'').trim()||String(d.phone||'').trim());
-  if(hasWinnerInput)await saveRowCloud(no,d);
-  const prize=PRIZES.find(x=>Number(x.no)===Number(no));
-  if(!prize)throw new Error('Data hadiah tidak ditemukan.');
-  // PENTING: tombol pada baris apa pun memublikasikan SEMUA barang di kelompok admin baris tersebut.
-  await publishGroupAudience(prize.group);
- }catch(e){noticeVDS('Gagal menampilkan kelompok: '+e.message);}
+  const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)throw new Error('Data hadiah tidak ditemukan.');
+  await saveRowCloud(no,d);
+  adminDrafts.delete(Number(no));render();
+  const savedPrize=PRIZES.find(x=>Number(x.no)===Number(no));
+  const groupId=Number(savedPrize?.group??d.group);
+  pendingPublishGroups.add(groupId);updateBatchSaveButton();
+  await publishGroupAudience(groupId);
+  pendingPublishGroups.delete(groupId);updateBatchSaveButton();
+  noticeVDS('Data berhasil disimpan dan langsung ditampilkan ke layar penonton.');
+ }catch(e){noticeVDS('Data mungkin sudah tersimpan, tetapi publikasi gagal: '+e.message+' · Gunakan tombol Tampilkan Ulang Kelompok.');}
 };
-
+window.publishSavedGroup=async no=>{
+ if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
+ const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)return;
+ try{pendingPublishGroups.add(Number(prize.group));updateBatchSaveButton();await publishGroupAudience(prize.group);pendingPublishGroups.delete(Number(prize.group));updateBatchSaveButton();}
+ catch(e){noticeVDS('Gagal menampilkan kelompok: '+e.message);}
+};
+window.saveAllAndShowAudience=async()=>{
+ if(batchSaveBusy)return;
+ const canSave=canUndian('undianEditPrize')||canUndian('undianManageGroups')||canUndian('undianEditWinner');
+ if(!canSave||!canUndian('undianPublish')){noticeVDS('Akses menyimpan dan menayangkan hasil belum lengkap.');return;}
+ const entries=[...adminDrafts.entries()].map(([no,d])=>({no:Number(no),d}));
+ for(const item of entries){const err=validateAdminData(item.d,item.no);if(err){alert(err);return;}}
+ if(!entries.length&&!pendingPublishGroups.size){noticeVDS('Tidak ada perubahan yang perlu disimpan.');return;}
+ batchSaveBusy=true;updateBatchSaveButton();
+ try{
+  const groups=new Set();
+  for(const item of entries){
+   await saveRowCloud(item.no,item.d);
+   const prize=PRIZES.find(p=>Number(p.no)===item.no);
+   groups.add(Number(prize?.group??item.d.group));
+  }
+  entries.forEach(item=>adminDrafts.delete(item.no));
+  groups.forEach(id=>pendingPublishGroups.add(id));
+  render();
+  for(const groupId of [...pendingPublishGroups]){
+   await publishGroupAudience(groupId);
+   pendingPublishGroups.delete(groupId);
+  }
+  noticeVDS(entries.length+' baris berhasil disimpan dan '+groups.size+' kelompok berhasil ditampilkan ke layar penonton.');
+ }catch(e){
+  noticeVDS('Proses belum seluruhnya selesai: '+e.message+'. Draft yang belum selesai tetap dipertahankan; tekan Simpan Semua & Tampilkan lagi.');
+ }finally{
+  batchSaveBusy=false;render();updateBatchSaveButton();
+ }
+};
 window.publishSelectedGroupAudience=async()=>{
  if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
  try{
@@ -1821,6 +1900,7 @@ window.openAudienceScreen=()=>{if(!canUndian('undianView'))return;const url=new 
 $('adminBtn')?.classList.add('hidden');
 $('adminBtn')?.addEventListener('click',e=>{e.preventDefault();});
 $('logoutBtn')?.classList.add('hidden');
+window.addEventListener('beforeunload',e=>{if(adminDrafts.size){e.preventDefault();e.returnValue='';}});
 window.addEventListener('storage',e=>{if(e.key==='vds_access_token'&&e.newValue&&!audienceModeNow){token=e.newValue;loadCloud();}});
 if(audienceModeNow){
  document.body.classList.add('audience-mode');
