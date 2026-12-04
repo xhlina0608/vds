@@ -1080,6 +1080,16 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
   }
 }
 
+
+/* VDS 2026-12-04: audience shows masked phone as an extra column. */
+#audienceScreen .audience-table-head,#audienceScreen .audience-row{grid-template-columns:9% minmax(0,1.15fr) minmax(0,.8fr) minmax(0,.8fr)!important}
+#audienceScreen .audience-row .aud-phone{border-left:2px solid #702000;height:100%;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+#audienceScreen .audience-canvas.single-mode .audience-table-head,#audienceScreen .audience-canvas.single-mode .audience-row{grid-template-columns:minmax(0,1.15fr) minmax(0,.8fr) minmax(0,.8fr)!important}
+#audienceScreen .audience-canvas.single-mode .audience-table-head .aud-head-num{display:none}
+#audienceScreen .audience-group-rows-head,#audienceScreen .audience-group-data-row{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.8fr)!important}
+#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{grid-template-columns:minmax(0,.7fr) minmax(0,1.25fr) minmax(0,.75fr) minmax(0,.75fr)!important}
+#audienceScreen .audience-group-data-phone{font-variant-numeric:tabular-nums;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+@media (orientation:portrait) and (max-width:900px){#audienceScreen .audience-table-head,#audienceScreen .audience-row{grid-template-columns:8% minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.8fr)!important}#audienceScreen .audience-canvas.single-mode .audience-table-head,#audienceScreen .audience-canvas.single-mode .audience-row{grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.8fr)!important}#audienceScreen .audience-group-rows-head,#audienceScreen .audience-group-data-row{grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.8fr)!important}#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{grid-template-columns:minmax(0,.65fr) minmax(0,1.1fr) minmax(0,.75fr) minmax(0,.75fr)!important}}
 </style><!-- V74: restored original canvas background from V62 --><style id="vds-mobile-portrait-v7">
 /* VDS MOBILE PORTRAIT V7 — authoritative final override.
    Replaces the conflicting legacy portrait rules instead of layering another old background. */
@@ -1514,7 +1524,10 @@ function prizeNames(){return [...new Set(PRIZES.map(p=>String(p.prize||'').trim(
 function refreshAudiencePrizeOptions(){}
 function getAudienceState(){try{return JSON.parse(localStorage.getItem(AUDIENCE_STATE_KEY)||'null')||{prize:'',page:0}}catch(e){return {prize:'',page:0}}}
 function setAudienceState(patch){const old=getAudienceState();const next={...old,...patch,updatedAt:Date.now()};localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(next));renderAudience();}
-function winnersForPrize(prize){return PRIZES.filter(p=>String(p.prize||'').trim()===String(prize||'').trim()).sort((a,b)=>a.no-b.no).map(p=>({no:p.no,prize:p.prize,...(winners[p.no]||{})}));}
+function winnerSavedTime(w){const t=Date.parse(w?.savedAt||'');return Number.isFinite(t)?t:null;}
+function compareWinnerInputOrder(a,b){const ta=winnerSavedTime(a),tb=winnerSavedTime(b);if(ta!==null&&tb!==null&&ta!==tb)return ta-tb;if(ta!==null&&tb===null)return -1;if(ta===null&&tb!==null)return 1;return Number(a.no)-Number(b.no);}
+function audiencePhoneMask(value){const d=String(value||'').replace(/\D/g,'');if(!d)return '';if(d.length<=7)return d;return d.slice(0,4)+'-xxxx-'+d.slice(-3);}
+function winnersForPrize(prize){return PRIZES.filter(p=>String(p.prize||'').trim()===String(prize||'').trim()).map(p=>({no:p.no,prize:p.prize,...(winners[p.no]||{})})).sort(compareWinnerInputOrder);}
 function renderAudience(){
  if(!audienceMode)return;
  const state=getAudienceState();
@@ -1555,10 +1568,10 @@ function renderAudience(){
      let rows='';
      slots.forEach(w=>{
        const isNew=(state.revealNos||[]).includes(Number(w.no));
-       rows+=`<div class="audience-group-row"><span class="audience-group-name ${isNew?'is-new-reveal':''}">${esc(w.name||'')}</span><span class="audience-group-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span></div>`;
+       rows+=`<div class="audience-group-row"><span class="audience-group-name ${isNew?'is-new-reveal':''}">${esc(w.name||'')}</span><span class="audience-group-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span><span class="audience-group-phone">${esc(w.phone||'')}</span></div>`;
      });
      if(!slots.length) rows='<div class="audience-group-row"><span class="audience-group-name"></span><span class="audience-group-coupon"></span></div>';
-     return `<section class="audience-group-card"><div class="audience-group-prize">${esc(item.label||'NAMA HADIAH')}</div><div class="audience-group-table" style="--slot-count:${Math.max(1,slots.length)}"><div class="audience-group-head"><span>Nama Pemenang</span><span>Nomor Kupon</span></div>${rows}</div></section>`;
+     return `<section class="audience-group-card"><div class="audience-group-prize">${esc(item.label||'NAMA HADIAH')}</div><div class="audience-group-table" style="--slot-count:${Math.max(1,slots.length)}"><div class="audience-group-head"><span>Nama Pemenang</span><span>Nomor Kupon</span><span>No. HP</span></div>${rows}</div></section>`;
    };
    $('audiencePrizeTitle').innerHTML='';
    // Group announcement: ONE table, ONE header, and one data row per prize entry.
@@ -1587,13 +1600,13 @@ function renderAudience(){
    const rowMarkup=visibleRows.map((w,i)=>{
      const isNew=(state.revealNos||[]).includes(Number(w.no));
      if(showPrizeColumn){
-       return `<div class="audience-group-data-row audience-group-data-row-prize"><span class="audience-group-data-prize">${esc(w.label||'')}</span><span class="audience-group-data-name ${isNew?'is-new-reveal':''}"><span class="audience-group-row-winner">${esc(w.name||'')}</span></span><span class="audience-group-data-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span></div>`;
+       return `<div class="audience-group-data-row audience-group-data-row-prize"><span class="audience-group-data-prize">${esc(w.label||'')}</span><span class="audience-group-data-name ${isNew?'is-new-reveal':''}"><span class="audience-group-row-winner">${esc(w.name||'')}</span></span><span class="audience-group-data-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span><span class="audience-group-data-phone">${esc(w.phone||'')}</span></div>`;
      }
      const rowNumber=showGroupNumbers?`<span class="audience-group-row-number">${from+i+1}</span>`:'';
-     return `<div class="audience-group-data-row"><span class="audience-group-data-name ${isNew?'is-new-reveal':''}">${rowNumber}<span class="audience-group-row-winner">${esc(w.name||'')}</span></span><span class="audience-group-data-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span></div>`;
+     return `<div class="audience-group-data-row"><span class="audience-group-data-name ${isNew?'is-new-reveal':''}">${rowNumber}<span class="audience-group-row-winner">${esc(w.name||'')}</span></span><span class="audience-group-data-coupon ${isNew?'is-new-reveal':''}">${esc(w.coupon||'')}</span><span class="audience-group-data-phone">${esc(w.phone||'')}</span></div>`;
    }).join('');
-   const headMarkup=showPrizeColumn?'<span>Hadiah</span><span>Nama Pemenang</span><span>Nomor Kupon</span>':'<span>Nama Pemenang</span><span>Nomor Kupon</span>';
-   const emptyMarkup=showPrizeColumn?'<div class="audience-group-data-row audience-group-data-row-prize"><span></span><span></span><span></span></div>':'<div class="audience-group-data-row"><span></span><span></span></div>';
+   const headMarkup=showPrizeColumn?'<span>Hadiah</span><span>Nama Pemenang</span><span>Nomor Kupon</span><span>No. HP</span>':'<span>Nama Pemenang</span><span>Nomor Kupon</span><span>No. HP</span>';
+   const emptyMarkup=showPrizeColumn?'<div class="audience-group-data-row audience-group-data-row-prize"><span></span><span></span><span></span><span></span></div>':'<div class="audience-group-data-row"><span></span><span></span><span></span></div>';
    const board=`<div class="audience-group-rows-board ${showPrizeColumn?'has-prize-column':''}" style="--group-row-count:${Math.max(1,visibleRows.length)}"><div class="audience-group-rows-head">${headMarkup}</div><div class="audience-group-data-rows">${rowMarkup||emptyMarkup}</div></div>`;
    $('audienceEntries').innerHTML=`<div class="audience-group-heading">${esc(groupTitle)}</div>${board}`;
    const totalSlots=groupRows.length;
@@ -1619,9 +1632,9 @@ function renderAudience(){
    for(let i=0;i<slotCount;i++){
      const w=items[i]||{};
      const isNew=(state.revealNos||[]).includes(w.no);
-     rows+=`<div class="audience-row"><span class="aud-num">${showNumbers?startIndex+i+1:''}</span><span class="aud-name ${isNew?'is-new-reveal':''}" style="--row-delay:${(0.10+i*0.075).toFixed(3)}s">${esc(w.name||'')}</span><span class="aud-coupon ${isNew?'is-new-reveal':''}" style="--row-delay:${(0.10+i*0.075).toFixed(3)}s">${esc(w.coupon||'')}</span></div>`;
+     rows+=`<div class="audience-row"><span class="aud-num">${showNumbers?startIndex+i+1:''}</span><span class="aud-name ${isNew?'is-new-reveal':''}" style="--row-delay:${(0.10+i*0.075).toFixed(3)}s">${esc(w.name||'')}</span><span class="aud-coupon ${isNew?'is-new-reveal':''}" style="--row-delay:${(0.10+i*0.075).toFixed(3)}s">${esc(w.coupon||'')}</span><span class="aud-phone">${esc(w.phone||'')}</span></div>`;
    }
-   return `<div class="audience-table ${columnClass}" style="--winner-count:${slotCount}"><div class="audience-table-head"><span class="aud-head-num">${showNumbers?'No.':''}</span><span>Nama Pemenang</span><span>Nomor Kupon</span></div>${rows}</div>`;
+   return `<div class="audience-table ${columnClass}" style="--winner-count:${slotCount}"><div class="audience-table-head"><span class="aud-head-num">${showNumbers?'No.':''}</span><span>Nama Pemenang</span><span>Nomor Kupon</span><span>No. HP</span></div>${rows}</div>`;
  };
  let markup='';
  const prizeHeading=`<div class="audience-prize-banner">${esc(prize||'NAMA HADIAH')}</div>`;
@@ -1769,7 +1782,7 @@ async function loadCloud(){
    const [cloudGroups,cloudPrizes,cloudWinners,pub]=await Promise.all([
     request(api('undian_prize_groups','select=id,name&order=id.asc')),
     request(api('undian_prizes','select=no,group_id,prize&order=no.asc')),
-    request(api('undian_winners','select=prize_no,coupon,winner_name,phone&order=prize_no.asc')),
+    request(api('undian_winners','select=prize_no,coupon,winner_name,phone,updated_at&order=prize_no.asc')),
     request(api('undian_audience_publication','select=payload&id=eq.1&limit=1'))
    ]);
 
@@ -1792,7 +1805,7 @@ async function loadCloud(){
    winners={};
    for(const w of (Array.isArray(cloudWinners)?cloudWinners:[])){
     const no=Number(w.prize_no);if(!Number.isFinite(no))continue;
-    winners[no]={coupon:String(w.coupon||''),name:String(w.winner_name||''),phone:String(w.phone||'')};
+    winners[no]={coupon:String(w.coupon||''),name:String(w.winner_name||''),phone:String(w.phone||''),savedAt:w.updated_at||''};
    }
    localStorage.setItem(STORE_KEY,JSON.stringify(winners));
    refreshGroupSelects();render();$('logoutBtn')?.classList.add('hidden');
@@ -1867,9 +1880,9 @@ async function saveRowCloud(no,d){
   const patch={};if(canPrize){patch.prize=String(d.prize||'').trim();await request(api('rpc/undian_update_prize_name'),{method:'POST',body:JSON.stringify({p_no:Number(no),p_prize:patch.prize})});prize.prize=patch.prize;}if(canGroup){patch.group_id=Number(d.group);await request(api('rpc/undian_update_prize_group'),{method:'POST',body:JSON.stringify({p_no:Number(no),p_group_id:patch.group_id})});prize.group=patch.group_id;}
  }
  if(canWinner){
-  const w={coupon:String(d.coupon||'').trim(),name:String(d.name||'').trim(),phone:String(d.phone||'').trim()};
+  const w={coupon:String(d.coupon||'').trim(),name:String(d.name||'').trim(),phone:String(d.phone||'').trim(),savedAt:new Date().toISOString()};
   // Simpan tetap boleh walau nomor kupon/nama/HP kosong. Penghapusan hanya melalui tombol Hapus.
-  await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:Number(no),coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:new Date().toISOString()})});
+  await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:Number(no),coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:w.savedAt})});
   winners[no]=w;
  }
  localStorage.setItem(STORE_KEY,JSON.stringify(winners));localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));render();
@@ -1892,8 +1905,8 @@ window.saveAdminRow=async no=>{
 };
 async function publishSinglePrizeAudience(no,prize){
  const key=String(prize.prize||'').trim();
- const slots=PRIZES.filter(p=>Number(p.group)===Number(prize.group)).sort((a,b)=>a.no-b.no)
-   .map(p=>({no:p.no,...(winners[p.no]||{})}));
+ const slots=PRIZES.filter(p=>Number(p.group)===Number(prize.group))
+   .map(p=>({no:p.no,...(winners[p.no]||{})})).sort(compareWinnerInputOrder);
  if(!slots.length)throw new Error('Tidak ada nomor undian untuk hadiah ini.');
  // Nomor kupon bersifat opsional saat publikasi. Semua slot hadiah dalam
  // kelompok tetap dikirim agar nama saja, kupon saja, atau keduanya kosong
@@ -1901,8 +1914,8 @@ async function publishSinglePrizeAudience(no,prize){
  const current=slots;
  const old=getAudienceState(),oldMap=old.publishedWinnersByPrize||{},prev=oldMap[key]||{};
  const revealNos=current.filter(x=>!prev[String(x.no)]||prev[String(x.no)].name!==x.name||prev[String(x.no)].coupon!==x.coupon).map(x=>x.no);
- const published={};slots.forEach(x=>published[String(x.no)]={name:String(x.name||''),coupon:String(x.coupon||'')});
- const payload={mode:'results',prize:prize.prize,page:0,revealNos,publishedWinnersByPrize:{...oldMap,[key]:published},prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:Object.fromEntries(slots.map(x=>[x.no,{name:String(x.name||''),coupon:String(x.coupon||''),phone:''}]))};
+ const published={};slots.forEach(x=>published[String(x.no)]={name:String(x.name||''),coupon:String(x.coupon||''),phone:audiencePhoneMask(x.phone)});
+ const payload={mode:'results',prize:prize.prize,page:0,revealNos,publishedWinnersByPrize:{...oldMap,[key]:published},prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:Object.fromEntries(slots.map(x=>[x.no,{name:String(x.name||''),coupon:String(x.coupon||''),phone:audiencePhoneMask(x.phone)}]))};
  await publish(payload);
 }
 
@@ -1910,7 +1923,7 @@ async function publishGroupAudience(groupId){
  const id=Number(groupId||0);
  if(!id)throw new Error('Pilih kelompok hadiah terlebih dahulu.');
  const groupName=(GROUPS.find(g=>Number(g.id)===id)||{}).name||('Kelompok '+id);
- const groupPrizes=PRIZES.filter(p=>Number(p.group)===id).sort((a,b)=>a.no-b.no);
+ const groupPrizes=PRIZES.filter(p=>Number(p.group)===id).sort((a,b)=>compareWinnerInputOrder({no:a.no,...(winners[a.no]||{})},{no:b.no,...(winners[b.no]||{})}));
  if(!groupPrizes.length)throw new Error('Kelompok ini belum memiliki barang.');
  // Nomor kupon tidak wajib untuk menayangkan kelompok. Publikasikan seluruh
  // slot hadiah agar pemenang tanpa nomor kupon tetap muncul di layar.
@@ -1922,14 +1935,14 @@ async function publishGroupAudience(groupId){
    const slots=[{no:Number(p.no),...(winners[p.no]||{})}];
    const previous=oldMap[key]||{},published={};
    slots.forEach(w=>{
-     const current={name:String(w.name||''),coupon:String(w.coupon||'')};
+     const current={name:String(w.name||''),coupon:String(w.coupon||''),phone:audiencePhoneMask(w.phone)};
      const prev=previous[String(w.no)];
      if((current.name||current.coupon)&&(!prev||prev.name!==current.name||prev.coupon!==current.coupon))revealNos.push(Number(w.no));
      published[String(w.no)]=current;
-     allWinners[String(w.no)]={name:current.name,coupon:current.coupon,phone:''};
+     allWinners[String(w.no)]={name:current.name,coupon:current.coupon,phone:current.phone};
    });
    publishedWinnersByPrize[key]=published;
-   return {key,label,slots:slots.map(w=>({no:Number(w.no),name:String(w.name||''),coupon:String(w.coupon||'')}))};
+   return {key,label,slots:slots.map(w=>({no:Number(w.no),name:String(w.name||''),coupon:String(w.coupon||''),phone:audiencePhoneMask(w.phone)}))};
  });
  const payload={mode:'results',groupId:id,groupName,items,revealNos,publishedWinnersByPrize,prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:allWinners};
  await publish(payload);
