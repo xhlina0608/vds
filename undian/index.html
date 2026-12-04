@@ -1343,18 +1343,19 @@ function validateAdminData(d,no){
  return '';
 }
 window.saveAdminRow=async no=>{
- if(!canUndian('undianEditPrize')&&!canUndian('undianManageGroups')&&!canUndian('undianEditWinner')){noticeVDS('Akses menyimpan belum diberikan.');return;}
+ if(!canUndian('undianEditPrize')&&!canUndian('undianManageGroups')&&!canUndian('undianEditWinner')){window.noticeVDS?.('Akses menyimpan belum diberikan.');return;}
  try{
   const d=readAdminRow(no);if(!d)return;
   const err=validateAdminData(d,no);if(err){alert(err);return;}
   const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)throw new Error('Data hadiah tidak ditemukan.');
-  await saveRowCloud(no,d);
+  if(typeof window.saveRowCloud!=='function')throw new Error('Modul penyimpanan Supabase belum siap. Muat ulang halaman dan coba lagi.');
+  await window.saveRowCloud(no,d);
   adminDrafts.delete(Number(no));
   const savedPrize=PRIZES.find(x=>Number(x.no)===Number(no));
   pendingPublishGroups.add(Number(savedPrize?.group??d.group));
   render();updateBatchSaveButton();
-  noticeVDS('Data berhasil disimpan. Tekan Tampilkan jika sudah siap diumumkan.');
- }catch(e){noticeVDS('Gagal menyimpan data: '+e.message);}
+  window.noticeVDS?.('Data berhasil disimpan. Tekan Tampilkan jika sudah siap diumumkan.');
+ }catch(e){console.error('[Undian] Simpan baris gagal:',e);window.noticeVDS?.('Gagal menyimpan data: '+(e?.message||e));}
 };
 window.saveAndShowAudience=no=>{
  const d=readAdminRow(no);if(!d)return;
@@ -1717,6 +1718,7 @@ function noticeVDS(message, duration=4200){
  el.textContent=message;el.hidden=false;
  if(duration>0)noticeVDSTimer=setTimeout(()=>{el.hidden=true;noticeVDSTimer=null;},duration);
 }
+window.noticeVDS=noticeVDS;
 function clearNoticeVDS(){if(noticeVDSTimer){clearTimeout(noticeVDSTimer);noticeVDSTimer=null;}const el=document.getElementById('vdsCloudNotice');if(el)el.hidden=true;}
 function showGate(message){
  document.body.classList.add('vds-sso-locked');
@@ -1777,7 +1779,7 @@ async function authenticateVDS(){
 const localPersistGroups=persistGroups;
 persistGroups=function(){
  localPersistGroups();
- if(cloudReady&&!audienceModeNow){request(api('undian_prize_groups','on_conflict=id'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(GROUPS.map(g=>({id:g.id,name:g.name})))}).catch(e=>noticeVDS('Gagal menyimpan kategori: '+e.message));}
+ if(cloudReady&&!audienceModeNow){request(api('undian_prize_groups','on_conflict=id'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(GROUPS.map(g=>({id:g.id,name:g.name})))}).catch(e=>window.noticeVDS('Gagal menyimpan kategori: '+e.message));}
 };
 
 async function loadCloud(){
@@ -1826,7 +1828,7 @@ async function loadCloud(){
   setupUndianRealtime();
  }catch(e){
   console.error('[Undian VDS]',e);
-  if(audienceModeNow){noticeVDS('Layar penonton gagal memuat hasil: '+(e.message||'Periksa koneksi.'));}
+  if(audienceModeNow){window.noticeVDS('Layar penonton gagal memuat hasil: '+(e.message||'Periksa koneksi.'));}
   else showGate(e.message||'Tidak dapat memverifikasi sesi VDS.');
  }finally{cloudBusy=false;if(undianRealtimePending){undianRealtimePending=false;scheduleUndianCloudReload();}}
 }
@@ -1860,10 +1862,10 @@ function setupUndianRealtime(){
  }
  undianRealtimeChannel=channel.subscribe((status,err)=>{
   if(status==='SUBSCRIBED'){
-   if(!audienceModeNow)noticeVDS('Realtime aktif · perubahan User lain akan masuk otomatis.',2600);
+   if(!audienceModeNow)window.noticeVDS('Realtime aktif · perubahan User lain akan masuk otomatis.',2600);
   }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
    console.warn('[Undian Realtime]',status,err||'');
-   if(!audienceModeNow)noticeVDS('Realtime terputus. Data tetap tersimpan di Supabase; sambungkan ulang atau muat ulang halaman.',5000);
+   if(!audienceModeNow)window.noticeVDS('Realtime terputus. Data tetap tersimpan di Supabase; sambungkan ulang atau muat ulang halaman.',5000);
   }
  });
 }
@@ -1905,6 +1907,7 @@ async function saveRowCloud(no,d){
  localStorage.setItem(STORE_KEY,JSON.stringify(winners));
  localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));
 }
+window.saveRowCloud=saveRowCloud;
 
 async function deleteRowCloud(no){
  if(!canUndian('undianDeleteWinner'))throw new Error('Akses hapus pemenang belum diberikan.');
@@ -1958,7 +1961,7 @@ async function publishGroupAudience(groupId){
 
 window.saveAndShowAudience=async no=>{
  const canSave=canUndian('undianEditPrize')||canUndian('undianManageGroups')||canUndian('undianEditWinner');
- if(!canSave||!canUndian('undianPublish')){noticeVDS('Akses menyimpan dan menayangkan hasil belum lengkap.');return;}
+ if(!canSave||!canUndian('undianPublish')){window.noticeVDS('Akses menyimpan dan menayangkan hasil belum lengkap.');return;}
  try{
   const d=readAdminRow(no);if(!d)return;
   const err=validateAdminData(d,no);if(err){alert(err);return;}
@@ -1970,51 +1973,51 @@ window.saveAndShowAudience=async no=>{
   pendingPublishGroups.add(groupId);updateBatchSaveButton();
   await publishGroupAudience(groupId);
   pendingPublishGroups.delete(groupId);updateBatchSaveButton();
-  noticeVDS('Data berhasil disimpan dan langsung ditampilkan ke layar penonton.');
- }catch(e){noticeVDS('Data mungkin sudah tersimpan, tetapi publikasi gagal: '+e.message+' · Gunakan tombol Tampilkan Ulang Kelompok.');}
+  window.noticeVDS('Data berhasil disimpan dan langsung ditampilkan ke layar penonton.');
+ }catch(e){window.noticeVDS('Data mungkin sudah tersimpan, tetapi publikasi gagal: '+e.message+' · Gunakan tombol Tampilkan Ulang Kelompok.');}
 };
 window.publishSavedGroup=async no=>{
- if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
+ if(!canUndian('undianPublish')){window.noticeVDS('Akses publikasi hasil belum diberikan.');return;}
  const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)return;
  try{pendingPublishGroups.add(Number(prize.group));updateBatchSaveButton();await publishGroupAudience(prize.group);pendingPublishGroups.delete(Number(prize.group));updateBatchSaveButton();}
- catch(e){noticeVDS('Gagal menampilkan kelompok: '+e.message);}
+ catch(e){window.noticeVDS('Gagal menampilkan kelompok: '+e.message);}
 };
 window.saveAllDraftsOnly=async()=>{
  if(batchSaveBusy)return;
  const canSave=canUndian('undianEditPrize')||canUndian('undianManageGroups')||canUndian('undianEditWinner');
- if(!canSave){noticeVDS('Akses menyimpan belum diberikan.');return;}
+ if(!canSave){window.noticeVDS('Akses menyimpan belum diberikan.');return;}
  const entries=[...adminDrafts.entries()].map(([no,d])=>({no:Number(no),d}));
- if(!entries.length){noticeVDS('Tidak ada perubahan yang perlu disimpan.');return;}
+ if(!entries.length){window.noticeVDS('Tidak ada perubahan yang perlu disimpan.');return;}
  for(const item of entries){const err=validateAdminData(item.d,item.no);if(err){alert(err);return;}}
  batchSaveBusy=true;updateBatchSaveButton();
  try{
   for(const item of entries){await saveRowCloud(item.no,item.d);}
   entries.forEach(item=>adminDrafts.delete(item.no));
   render();updateBatchSaveButton();
-  noticeVDS(entries.length+' baris berhasil disimpan ke database. Tekan Tampilkan pada baris/kelompok yang ingin diumumkan.');
- }catch(e){noticeVDS('Penyimpanan gagal atau belum seluruhnya selesai: '+e.message+'. Periksa data lalu tekan Simpan kembali.');}
+  window.noticeVDS(entries.length+' baris berhasil disimpan ke database. Tekan Tampilkan pada baris/kelompok yang ingin diumumkan.');
+ }catch(e){window.noticeVDS('Penyimpanan gagal atau belum seluruhnya selesai: '+e.message+'. Periksa data lalu tekan Simpan kembali.');}
  finally{batchSaveBusy=false;updateBatchSaveButton();}
 };
 window.publishAllPendingGroups=async()=>{
  if(batchSaveBusy)return;
- if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
- if(adminDrafts.size){noticeVDS('Masih ada perubahan yang belum disimpan. Tekan Simpan Semua terlebih dahulu.');return;}
- if(!pendingPublishGroups.size){noticeVDS('Tidak ada kelompok yang menunggu ditampilkan.');return;}
+ if(!canUndian('undianPublish')){window.noticeVDS('Akses publikasi hasil belum diberikan.');return;}
+ if(adminDrafts.size){window.noticeVDS('Masih ada perubahan yang belum disimpan. Tekan Simpan Semua terlebih dahulu.');return;}
+ if(!pendingPublishGroups.size){window.noticeVDS('Tidak ada kelompok yang menunggu ditampilkan.');return;}
  batchSaveBusy=true;updateBatchSaveButton();
  try{
   const ids=[...pendingPublishGroups];
   for(const groupId of ids){await publishGroupAudience(groupId);pendingPublishGroups.delete(groupId);}
-  noticeVDS(ids.length+' kelompok berhasil ditampilkan ke layar penonton.');
- }catch(e){noticeVDS('Gagal menampilkan kelompok: '+e.message);}
+  window.noticeVDS(ids.length+' kelompok berhasil ditampilkan ke layar penonton.');
+ }catch(e){window.noticeVDS('Gagal menampilkan kelompok: '+e.message);}
  finally{batchSaveBusy=false;updateBatchSaveButton();}
 };
 window.saveAllAndShowAudience=async()=>{
  if(batchSaveBusy)return;
  const canSave=canUndian('undianEditPrize')||canUndian('undianManageGroups')||canUndian('undianEditWinner');
- if(!canSave||!canUndian('undianPublish')){noticeVDS('Akses menyimpan dan menayangkan hasil belum lengkap.');return;}
+ if(!canSave||!canUndian('undianPublish')){window.noticeVDS('Akses menyimpan dan menayangkan hasil belum lengkap.');return;}
  const entries=[...adminDrafts.entries()].map(([no,d])=>({no:Number(no),d}));
  for(const item of entries){const err=validateAdminData(item.d,item.no);if(err){alert(err);return;}}
- if(!entries.length&&!pendingPublishGroups.size){noticeVDS('Tidak ada perubahan yang perlu disimpan.');return;}
+ if(!entries.length&&!pendingPublishGroups.size){window.noticeVDS('Tidak ada perubahan yang perlu disimpan.');return;}
  batchSaveBusy=true;updateBatchSaveButton();
  try{
   const groups=new Set();
@@ -2030,26 +2033,26 @@ window.saveAllAndShowAudience=async()=>{
    await publishGroupAudience(groupId);
    pendingPublishGroups.delete(groupId);
   }
-  noticeVDS(entries.length+' baris berhasil disimpan dan '+groups.size+' kelompok berhasil ditampilkan ke layar penonton.');
+  window.noticeVDS(entries.length+' baris berhasil disimpan dan '+groups.size+' kelompok berhasil ditampilkan ke layar penonton.');
  }catch(e){
-  noticeVDS('Proses belum seluruhnya selesai: '+e.message+'. Draft yang belum selesai tetap dipertahankan; tekan Simpan Semua & Tampilkan lagi.');
+  window.noticeVDS('Proses belum seluruhnya selesai: '+e.message+'. Draft yang belum selesai tetap dipertahankan; tekan Simpan Semua & Tampilkan lagi.');
  }finally{
   batchSaveBusy=false;render();updateBatchSaveButton();
  }
 };
 window.publishSelectedGroupAudience=async()=>{
- if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
+ if(!canUndian('undianPublish')){window.noticeVDS('Akses publikasi hasil belum diberikan.');return;}
  try{
   const groupId=Number(document.getElementById('group')?.value||0);
   await publishGroupAudience(groupId);
- }catch(e){noticeVDS('Gagal menampilkan kelompok: '+e.message);}
+ }catch(e){window.noticeVDS('Gagal menampilkan kelompok: '+e.message);}
 };
 document.getElementById('publishGroupBtn')?.addEventListener('click',()=>window.publishSelectedGroupAudience());
 window.deleteUndianWinner=async no=>{
- if(!canUndian('undianDeleteWinner')){noticeVDS('Akses hapus pemenang belum diberikan.');return;}
+ if(!canUndian('undianDeleteWinner')){window.noticeVDS('Akses hapus pemenang belum diberikan.');return;}
  if(!confirm('Hapus data pemenang nomor '+no+'?'))return;
- try{await deleteRowCloud(no);render();noticeVDS('Data pemenang berhasil dihapus.');}
- catch(e){noticeVDS('Gagal menghapus data: '+e.message,6500);}
+ try{await deleteRowCloud(no);render();window.noticeVDS('Data pemenang berhasil dihapus.');}
+ catch(e){window.noticeVDS('Gagal menghapus data: '+e.message,6500);}
 };
 // Aksi tabel memakai event delegation (bukan onclick inline) agar konsisten
 // setelah tabel dirender ulang dan tidak bergantung pada inline-script policy.
@@ -2066,32 +2069,32 @@ document.addEventListener('click',async e=>{
   if(btn.hasAttribute('data-save-admin-row'))await window.saveAdminRow(Number(btn.dataset.saveAdminRow));
   else if(btn.hasAttribute('data-publish-admin-row'))await window.publishSavedGroup(Number(btn.dataset.publishAdminRow));
   else if(btn.hasAttribute('data-delete-admin-row'))await window.deleteUndianWinner(Number(btn.dataset.deleteAdminRow));
- }catch(err){noticeVDS('Aksi gagal: '+(err?.message||err),6500);}
+ }catch(err){window.noticeVDS('Aksi gagal: '+(err?.message||err),6500);}
  finally{
   if(btn.isConnected){btn.disabled=false;btn.textContent=original;delete btn.dataset.busy;}
  }
 },true);
 window.publishAudience=async()=>{
- if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
+ if(!canUndian('undianPublish')){window.noticeVDS('Akses publikasi hasil belum diberikan.');return;}
  try{
   const current=PRIZES.map(p=>({no:p.no,...(winners[p.no]||{})})).filter(x=>String(x.name||'').trim()||String(x.coupon||'').trim());
   const old=JSON.parse(localStorage.getItem(AUDIENCE_STATE_KEY)||'{}');
   const payload={mode:'results',prize:old.prize||'',page:0,prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:Object.fromEntries(current.map(x=>[x.no,{name:x.name,coupon:x.coupon,phone:''}]))};
   await publish(payload);
   const url=new URL(location.href);url.searchParams.set('mode','audience');window.open(url.toString(),'undianAudienceScreen');
- }catch(e){noticeVDS('Gagal menampilkan hasil: '+e.message);}
+ }catch(e){window.noticeVDS('Gagal menampilkan hasil: '+e.message);}
 };
 $('clearWinner').onclick=()=>{if(confirm('Kosongkan data pemenang nomor ini?'))window.deleteUndianWinner(editingNo);};
 async function publish(payload){
  await request(api('undian_audience_publication','on_conflict=id'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:1,payload,updated_by:userId,updated_at:new Date().toISOString()})});
  localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(payload));
  clearNoticeVDS();
- noticeVDS(payload.mode==='standby'?'Layar penonton berhasil diatur ke mode standby.':'Hasil undian berhasil ditampilkan ke layar penonton.',3200);
+ window.noticeVDS(payload.mode==='standby'?'Layar penonton berhasil diatur ke mode standby.':'Hasil undian berhasil ditampilkan ke layar penonton.',3200);
 }
 window.openAudienceStandby=async()=>{
- if(!canUndian('undianStandby')){noticeVDS('Akses mode standby belum diberikan.');return;}
+ if(!canUndian('undianStandby')){window.noticeVDS('Akses mode standby belum diberikan.');return;}
  try{await publish({mode:'standby',prizes:PRIZES.map(p=>({no:p.no,prize:p.prize,group:p.group})),winners:{}});const url=new URL(location.href);url.searchParams.set('mode','audience');window.open(url.toString(),'undianAudienceScreen');}
- catch(e){noticeVDS('Gagal mengaktifkan standby: '+e.message);}
+ catch(e){window.noticeVDS('Gagal mengaktifkan standby: '+e.message);}
 };
 window.openAudienceScreen=()=>{if(!canUndian('undianView'))return;const url=new URL(location.href);url.searchParams.set('mode','audience');let win=window.open('','undianAudienceScreen');if(!win){alert('Izinkan pop-up untuk membuka layar penonton.');return;}try{if(!win.location.href||win.location.href==='about:blank')win.location.replace(url.toString());else win.focus();}catch(_){win.focus();}};
 // Disable the old local PIN modal. Only the VDS portal can authorize admin access.

@@ -1,0 +1,18 @@
+VDS UNDIAN 2026 - V15.8 FIX CROSS-SCRIPT ACTIONS
+
+Root cause found in V15.7:
+- The Simpan handler was declared in the page script, but called saveRowCloud and noticeVDS that were private inside a separate cloud-layer IIFE.
+- This caused the save action to fail across script scopes and masked the underlying error with "noticeVDS is not defined".
+
+Fixes:
+- Expose window.saveRowCloud from the Supabase cloud layer.
+- Expose window.noticeVDS and use the global helper for notifications.
+- Simpan now calls window.saveRowCloud and reports the real Supabase error if the request fails.
+- Keep the existing Supabase write operations and permissions unchanged.
+- No SQL/schema changes.
+
+Update:
+1. Replace GitHub file undian/index.html with this version.
+2. Commit the change and wait for Vercel deployment status Ready.
+3. Refresh the admin page with Ctrl+F5.
+4. Test Simpan first, then Hapus Pemenang.
