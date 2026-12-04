@@ -1216,7 +1216,7 @@ body{font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-s
 <div class="stats"><div class="stat"><b>120</b><span>Nomor undian</span></div><div class="stat"><b id="groupCount">15</b><span>Kelompok hadiah</span></div><div class="stat"><b id="winnerCount">0</b><span>Pemenang terinput</span></div></div>
 <div id="adminNotice" class="notice hidden">Mode admin aktif. Daftar barang diurutkan dari nomor 120 ke 001. Edit langsung pada tabel dan tekan Simpan pada baris yang diubah. Gunakan scroll halaman browser untuk melihat seluruh daftar.</div>
 <div class="toolbar"><input id="search" class="field" placeholder="Cari nama barang, nomor kupon, atau pemenang…"><select id="group"><option value="">Semua kelompok</option></select><button class="btn gold hidden" id="publishGroupBtn" type="button">Tampilkan kelompok ke layar</button><div class="category-manage-bar" id="categoryManageBar"><button class="btn light" id="manageCategoriesBtn" type="button">＋ Kelola nama kelompok</button></div><button class="btn" id="reset">Reset filter</button></div>
-<div class="admin-batch-bar hidden" id="adminBatchBar"><div><strong id="draftCountLabel">Belum ada perubahan yang menunggu disimpan.</strong><span>Input di beberapa baris tidak akan tertimpa saat menyimpan.</span></div><button class="btn gold" id="saveAllPublishBtn" type="button" onclick="saveAllAndShowAudience()">Simpan Semua &amp; Tampilkan</button></div>
+<div class="admin-batch-bar hidden" id="adminBatchBar"><div><strong id="draftCountLabel">Belum ada perubahan yang menunggu disimpan.</strong><span>Simpan perubahan terlebih dahulu, lalu tekan Tampilkan untuk menayangkan ke layar penonton.</span></div><div class="admin-batch-actions"><button class="btn" id="saveAllBtn" type="button" onclick="saveAllDraftsOnly()">Simpan Semua</button><button class="btn gold" id="publishAllBtn" type="button" onclick="publishAllPendingGroups()">Tampilkan Semua</button></div></div>
 <div class="status" id="status">Menampilkan 120 dari 120 data</div>
 <div class="tablebox" id="tablebox"><table><thead id="tableHead"><tr><th>NO.</th><th>NAMA BARANG</th><th>NOMOR KUPON</th><th>NAMA PEMENANG</th><th>NO. HP</th><th class="adminCol hidden">STATUS / AKSI</th></tr></thead><tbody id="tbody"></tbody></table></div>
 
@@ -1281,7 +1281,7 @@ function render(){
      const categoryOptions=GROUPS.map(g=>`<option value="${g.id}" ${Number(rowGroup)===g.id?'selected':''}>${esc(g.name)}</option>`).join('');
      const canPrize=canUndian('undianEditPrize'),canGroup=canUndian('undianManageGroups'),canWinner=canUndian('undianEditWinner');
      const canSave=canPrize||canGroup||canWinner,canPublish=canUndian('undianPublish');
-     const combinedAction=canSave&&canPublish?`<button class="btn gold admin-save-row" onclick="saveAndShowAudience(${x.no})">Simpan &amp; Tampilkan</button>`:`${canSave?`<button class="btn admin-save-row" onclick="saveAdminRow(${x.no})">Simpan</button>`:''}${!canSave&&canPublish?`<button class="btn gold" onclick="publishSavedGroup(${x.no})">Tampilkan kelompok</button>`:''}`;
+     const combinedAction=`${canSave?`<button class="btn admin-save-row" onclick="saveAdminRow(${x.no})">Simpan</button>`:''}${canPublish?`<button class="btn gold" onclick="publishSavedGroup(${x.no})">Tampilkan</button>`:''}`;
      const actions=`<td data-label="AKSI"><div class="admin-row-actions">${combinedAction}${canUndian('undianDeleteWinner')&&(w.name||w.coupon||w.phone)?`<button class="btn danger" onclick="deleteUndianWinner(${x.no})">Hapus pemenang</button>`:''}</div></td>`;
      rows+=`<tr data-admin-row="${x.no}" class="${draft?'admin-row-pending':''}"><td data-label="NO."><span class="num">${String(x.no).padStart(3,'0')}</span></td><td data-label="NAMA BARANG"><input class="admin-cell prize-input" data-field="prize" value="${esc(rowPrize)}" ${canPrize?'':'disabled'} aria-label="Nama barang nomor ${x.no}"></td><td data-label="KATEGORI"><select class="admin-cell category-input" data-field="group" ${canGroup?'':'disabled'} aria-label="Kategori nomor ${x.no}">${categoryOptions}</select></td><td data-label="NO. KUPON"><input class="admin-cell number-input" data-field="coupon" value="${esc(w.coupon||'')}" ${canWinner?'':'disabled'} inputmode="numeric" maxlength="5" pattern="[0-9]{1,5}" placeholder="Kupon (opsional)"></td><td data-label="NAMA PEMENANG"><input class="admin-cell winner-input" data-field="name" value="${esc(w.name||'')}" ${canWinner?'':'disabled'} placeholder="Nama pemenang"></td><td data-label="NO. HP"><input class="admin-cell number-input" data-field="phone" value="${esc(w.phone||'')}" ${canWinner?'':'disabled'} inputmode="numeric" maxlength="15" pattern="[0-9]{0,15}" placeholder="Nomor HP (opsional)"></td>${actions}</tr>`;
    }else{
@@ -1322,16 +1322,23 @@ function captureAdminDraft(row){
 document.addEventListener('input',e=>{const row=e.target?.closest?.('[data-admin-row]');if(row&&e.target.matches('.admin-cell'))captureAdminDraft(row);});
 document.addEventListener('change',e=>{const row=e.target?.closest?.('[data-admin-row]');if(row&&e.target.matches('.admin-cell'))captureAdminDraft(row);});
 function updateBatchSaveButton(){
- const bar=document.getElementById('adminBatchBar'),btn=document.getElementById('saveAllPublishBtn'),label=document.getElementById('draftCountLabel');
- if(!bar||!btn||!label)return;
+ const bar=document.getElementById('adminBatchBar');
+ const saveBtn=document.getElementById('saveAllBtn');
+ const publishBtn=document.getElementById('publishAllBtn');
+ const label=document.getElementById('draftCountLabel');
+ if(!bar||!saveBtn||!publishBtn||!label)return;
  const canSave=canUndian('undianEditPrize')||canUndian('undianManageGroups')||canUndian('undianEditWinner');
  const canPublish=canUndian('undianPublish');
- const show=isAdmin&&canPublish&&((canSave&&adminDrafts.size>0)||pendingPublishGroups.size>0);
- bar.classList.toggle('hidden',!show);
  const count=adminDrafts.size,waiting=pendingPublishGroups.size;
- label.textContent=count?`${count} baris belum disimpan${waiting?` · ${waiting} kelompok menunggu ditayangkan`:''}`:`${waiting} kelompok sudah tersimpan, menunggu ditayangkan`;
- btn.textContent=batchSaveBusy?'Sedang menyimpan…':count?'Simpan Semua & Tampilkan ('+count+')':'Tampilkan Ulang Kelompok ('+waiting+')';
- btn.disabled=batchSaveBusy;
+ const show=isAdmin&&((canSave&&count>0)||(canPublish&&waiting>0));
+ bar.classList.toggle('hidden',!show);
+ label.textContent=count?`${count} baris belum disimpan${waiting?` · ${waiting} kelompok sudah tersimpan, menunggu ditampilkan`:''}`:`${waiting} kelompok sudah tersimpan, menunggu ditampilkan`;
+ saveBtn.classList.toggle('hidden',!(canSave&&count>0));
+ publishBtn.classList.toggle('hidden',!(canPublish&&waiting>0));
+ saveBtn.disabled=batchSaveBusy;
+ publishBtn.disabled=batchSaveBusy;
+ saveBtn.textContent=batchSaveBusy?'Sedang menyimpan…':'Simpan Semua ('+count+')';
+ publishBtn.textContent=batchSaveBusy?'Mohon tunggu…':'Tampilkan Semua ('+waiting+')';
 }
 function validateAdminData(d,no){
  if(!d.prize)return `Nama barang nomor ${no} wajib diisi.`;
@@ -1340,12 +1347,19 @@ function validateAdminData(d,no){
  if(d.phone&&!/^\d{1,15}$/.test(d.phone))return `Nomor HP nomor ${no} maksimal 15 angka.`;
  return '';
 }
-window.saveAdminRow=no=>{
- const d=readAdminRow(no);if(!d)return;
- const err=validateAdminData(d,no);if(err){alert(err);return;}
- const prize=PRIZES.find(x=>x.no===no);prize.prize=d.prize;prize.group=d.group;persistPrizes();
- if(d.coupon||d.name||d.phone)winners[no]={coupon:d.coupon,name:d.name,phone:d.phone};else delete winners[no];
- localStorage.setItem(STORE_KEY,JSON.stringify(winners));render();
+window.saveAdminRow=async no=>{
+ if(!canUndian('undianEditPrize')&&!canUndian('undianManageGroups')&&!canUndian('undianEditWinner')){noticeVDS('Akses menyimpan belum diberikan.');return;}
+ try{
+  const d=readAdminRow(no);if(!d)return;
+  const err=validateAdminData(d,no);if(err){alert(err);return;}
+  const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)throw new Error('Data hadiah tidak ditemukan.');
+  await saveRowCloud(no,d);
+  adminDrafts.delete(Number(no));
+  const savedPrize=PRIZES.find(x=>Number(x.no)===Number(no));
+  pendingPublishGroups.add(Number(savedPrize?.group??d.group));
+  render();updateBatchSaveButton();
+  noticeVDS('Data berhasil disimpan. Tekan Tampilkan jika sudah siap diumumkan.');
+ }catch(e){noticeVDS('Gagal menyimpan data: '+e.message);}
 };
 window.saveAndShowAudience=no=>{
  const d=readAdminRow(no);if(!d)return;
@@ -1893,16 +1907,6 @@ async function deleteRowCloud(no){
  await request(api('undian_winners','prize_no=eq.'+encodeURIComponent(no)),{method:'DELETE',headers:{Prefer:'return=minimal'}});
  delete winners[no];localStorage.setItem(STORE_KEY,JSON.stringify(winners));render();
 }
-window.saveAdminRow=async no=>{
- if(!canUndian('undianEditPrize')&&!canUndian('undianManageGroups')&&!canUndian('undianEditWinner')){noticeVDS('Akses menyimpan perubahan belum diberikan.');return;}
- try{
-  const d=readAdminRow(no);if(!d)return;
-  const err=validateAdminData(d,no);if(err){alert(err);return;}
-  await saveRowCloud(no,d);
-  adminDrafts.delete(Number(no));render();
-  noticeVDS('Data berhasil disimpan ke Supabase.');
- }catch(e){noticeVDS('Gagal menyimpan: '+e.message);}
-};
 async function publishSinglePrizeAudience(no,prize){
  const key=String(prize.prize||'').trim();
  const slots=PRIZES.filter(p=>Number(p.group)===Number(prize.group))
@@ -1970,6 +1974,41 @@ window.publishSavedGroup=async no=>{
  const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)return;
  try{pendingPublishGroups.add(Number(prize.group));updateBatchSaveButton();await publishGroupAudience(prize.group);pendingPublishGroups.delete(Number(prize.group));updateBatchSaveButton();}
  catch(e){noticeVDS('Gagal menampilkan kelompok: '+e.message);}
+};
+window.saveAllDraftsOnly=async()=>{
+ if(batchSaveBusy)return;
+ const canSave=canUndian('undianEditPrize')||canUndian('undianManageGroups')||canUndian('undianEditWinner');
+ if(!canSave){noticeVDS('Akses menyimpan belum diberikan.');return;}
+ const entries=[...adminDrafts.entries()].map(([no,d])=>({no:Number(no),d}));
+ if(!entries.length){noticeVDS('Tidak ada perubahan yang perlu disimpan.');return;}
+ for(const item of entries){const err=validateAdminData(item.d,item.no);if(err){alert(err);return;}}
+ batchSaveBusy=true;updateBatchSaveButton();
+ try{
+  const groups=new Set();
+  for(const item of entries){
+   await saveRowCloud(item.no,item.d);
+   const prize=PRIZES.find(p=>Number(p.no)===item.no);
+   groups.add(Number(prize?.group??item.d.group));
+  }
+  entries.forEach(item=>adminDrafts.delete(item.no));
+  groups.forEach(id=>pendingPublishGroups.add(id));
+  render();updateBatchSaveButton();
+  noticeVDS(entries.length+' baris berhasil disimpan. Tekan Tampilkan Semua untuk mengumumkan.');
+ }catch(e){noticeVDS('Sebagian data mungkin sudah tersimpan. Periksa kembali: '+e.message);}
+ finally{batchSaveBusy=false;updateBatchSaveButton();}
+};
+window.publishAllPendingGroups=async()=>{
+ if(batchSaveBusy)return;
+ if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
+ if(adminDrafts.size){noticeVDS('Masih ada perubahan yang belum disimpan. Tekan Simpan Semua terlebih dahulu.');return;}
+ if(!pendingPublishGroups.size){noticeVDS('Tidak ada kelompok yang menunggu ditampilkan.');return;}
+ batchSaveBusy=true;updateBatchSaveButton();
+ try{
+  const ids=[...pendingPublishGroups];
+  for(const groupId of ids){await publishGroupAudience(groupId);pendingPublishGroups.delete(groupId);}
+  noticeVDS(ids.length+' kelompok berhasil ditampilkan ke layar penonton.');
+ }catch(e){noticeVDS('Gagal menampilkan kelompok: '+e.message);}
+ finally{batchSaveBusy=false;updateBatchSaveButton();}
 };
 window.saveAllAndShowAudience=async()=>{
  if(batchSaveBusy)return;
@@ -2485,6 +2524,23 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
   }
   /* Pertahankan judul HTML tunggal di atas; background gambar tidak mengandung teks. */
   body.audience-mode #audienceScreen .audience-mobile-congrats{z-index:8!important}
+}
+
+
+/* V15.1 FIX: pisahkan aksi Simpan dan Tampilkan, serta pastikan kolom HP berdiri sendiri. */
+.admin-batch-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-row-actions .btn{min-width:86px}
+#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,
+#audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{
+ grid-template-columns:minmax(0,.82fr) minmax(0,1.45fr) minmax(0,.9fr) minmax(0,1fr)!important;
+}
+@media(max-width:700px){
+ .admin-batch-actions{display:flex;flex-direction:column;width:100%}
+ .admin-batch-actions .btn{width:100%}
+ #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-rows-head,
+ #audienceScreen .audience-group-rows-board.has-prize-column .audience-group-data-row{
+  grid-template-columns:minmax(0,.72fr) minmax(0,1.15fr) minmax(0,.72fr) minmax(0,.9fr)!important;
+ }
 }
 </style>
 </body></html>
