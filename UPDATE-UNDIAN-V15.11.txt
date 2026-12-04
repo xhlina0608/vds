@@ -1,0 +1,6 @@
+V15.11
+- Lebar tabel hadiah tunggal di HP diperbesar agar nomor HP tidak terpotong.
+- Tabel hasil kelompok di HP disesuaikan agar empat kolom tetap muat.
+- Sensor nomor HP untuk 11-15 digit: 4 angka depan + XXXX + 4 angka belakang.
+- Tidak ada perubahan SQL atau Supabase.
+- Update: ganti file undian/index.html di GitHub.
