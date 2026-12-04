@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#123d32"><title>Hasil Undian 2026 | Vihara Dharma Shanti</title><!-- V64: halaman terakhir <=5 hadiah dipusatkan; tombol simpan kontras saat hover -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--green:#123d32;--green2:#1d5546;--gold:#d8b86d;--ink:#20352f;--muted:#718079;--line:#e4e9e5;--paper:#f3f5f1;--white:#fff;--red:#a63c35}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}.hero{background:radial-gradient(circle at 80% 20%,#285b4c,transparent 40%),linear-gradient(120deg,#0d3028,#1d5546);color:white;text-align:center;padding:48px 20px 78px}.seal{display:none!important}.eyebrow{letter-spacing:5px;color:#e3c77f;font-size:clamp(17px,2.1vw,23px);font-weight:900;margin:0 auto 12px;text-align:center}.hero h1{font-family:Georgia,serif;font-size:clamp(30px,5vw,48px);font-weight:500;margin:20px 0 10px}.hero p{margin:0;color:#d6e1dc}.wrap{width:min(1480px,calc(100% - 32px));margin:-38px auto 50px;position:relative}.panel{background:white;border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 16px 45px #163d3010}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.stat{background:#f7f9f6;border:1px solid var(--line);border-radius:14px;padding:16px}.stat b{font-size:27px;color:var(--green)}.stat span{display:block;color:var(--muted);font-size:13px;margin-top:3px}.toolbar{display:grid;grid-template-columns:1fr 190px auto;gap:10px;margin:16px 0}.field,select,button{font:inherit}.field,select{width:100%;border:1px solid #dce4de;border-radius:11px;padding:12px 14px;background:#fff;color:var(--ink);min-height:44px}.btn{border:0;border-radius:11px;padding:11px 16px;background:var(--green);color:#fff;font-weight:650;cursor:pointer}.btn:hover{background:var(--green2)}.btn.light{background:#edf3ef;color:var(--green)}.btn.danger{background:#fff0ee;color:var(--red)}.btn.gold{background:#b38b3d;color:#fff}.status{color:var(--muted);font-size:13px;margin:14px 0 9px}.tablebox{border:1px solid #dfe7e1;border-radius:16px;overflow:visible;background:#fff;box-shadow:0 5px 18px rgba(24,57,43,.045)}
 .prize-edit-grid{display:grid;grid-template-columns:1fr 150px;gap:10px}
@@ -1151,6 +1152,53 @@ html{scroll-behavior:smooth}body{min-width:320px;overflow-x:hidden}
   #audienceScreen .audience-canvas.single-winner .audience-table-head {font-size:clamp(10px,2.8vw,13px)!important}
   #audienceScreen .audience-canvas.single-winner .audience-row {font-size:clamp(12px,3.2vw,15px)!important;line-height:1.08!important}
 }
+</style>
+<style id="vds-modern-theme">
+/* ===== UNDIAN MODERN THEME (layar admin saja; layar penonton & cetak tidak diubah) ===== */
+@media screen{
+body{font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(900px 420px at 92% -8%,rgba(29,85,70,.10),transparent 62%),#f3f6f4 fixed}
+.hero{position:relative;overflow:hidden;background:radial-gradient(520px 300px at 86% 0,rgba(216,184,109,.26),transparent 70%),radial-gradient(640px 380px at 6% 100%,rgba(40,120,98,.55),transparent 70%),linear-gradient(135deg,#082a22,#124a3a)}
+.hero .eyebrow{width:fit-content;padding:7px 18px;border:1px solid rgba(232,207,140,.35);border-radius:99px;background:rgba(232,207,140,.08);color:#ecd48f;font-weight:700;letter-spacing:.32em;font-size:clamp(11px,1.5vw,14px)}
+.hero h1{font-family:"Inter",ui-sans-serif,system-ui,sans-serif;font-weight:800;letter-spacing:-.03em}
+.hero p{color:#cfe0d9;font-weight:500}
+.panel{border:1px solid #e3ebe6;border-radius:24px;box-shadow:0 28px 60px -28px rgba(8,42,34,.28),0 2px 6px rgba(8,42,34,.04)}
+.top-actions{border-radius:16px;border-color:#e3ebe6}
+.top-actions>div:first-child strong{font-weight:750;letter-spacing:-.015em}
+.stat{position:relative;overflow:hidden;background:#fff;border:1px solid #e3ebe6;border-radius:16px;box-shadow:0 1px 2px rgba(8,42,34,.04)}
+.stat::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(#d8b86d,#b38b3d)}
+.stat b{font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat span{font-weight:600}
+.btn{border-radius:12px;font-weight:600;letter-spacing:-.005em;background:linear-gradient(180deg,#1b5c4a,#0f3d31);box-shadow:0 1px 2px rgba(8,42,34,.25),inset 0 1px 0 rgba(255,255,255,.14);transition:filter .18s,box-shadow .18s,transform .12s,background .18s}
+.btn:hover{background:linear-gradient(180deg,#1b5c4a,#0f3d31);filter:brightness(1.1);box-shadow:0 8px 18px -8px rgba(15,61,49,.6),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn:active{transform:scale(.985)}
+.btn:focus-visible{outline:2px solid #1d5546;outline-offset:2px}
+.btn.light,.btn.light:hover{background:#fff;color:#14503f;box-shadow:inset 0 0 0 1px #dbe6e0,0 1px 2px rgba(8,42,34,.05)}
+.btn.light:hover{background:#f4f9f6;filter:none;box-shadow:inset 0 0 0 1px #c9dad1,0 1px 2px rgba(8,42,34,.05)}
+.btn.gold,.btn.gold:hover{background:linear-gradient(180deg,#d6a548,#a77826);color:#fff}
+.btn.danger,.btn.danger:hover{background:#fff2f0;color:#b3362e;box-shadow:inset 0 0 0 1px #ffd9d4}
+.btn.danger:hover{background:#ffe8e4;filter:none}
+.field,select{border-color:#dbe5df;border-radius:12px;transition:border-color .15s,box-shadow .15s,background .15s}
+.field::placeholder{color:#9aa8a1}
+.field:hover,select:hover{border-color:#c4d3ca}
+.field:focus,select:focus{outline:0;border-color:#1d5546;box-shadow:0 0 0 4px rgba(29,85,70,.13)}
+.tablebox{border-color:#e3ebe6;border-radius:18px;box-shadow:0 1px 2px rgba(8,42,34,.04)}
+.tablebox th{background:#f5f8f6;color:#5b6f65;font-size:10.5px;font-weight:700;letter-spacing:.09em}
+.tablebox tbody tr{transition:background .12s}
+.tablebox tbody tr:hover td{background:#f4faf6}
+.num{background:#e8f3ed;color:#0f4a3a;border-radius:9px}
+.pill{background:#f8eed7;color:#8a5c14}
+.status,.small{color:#6c7d74}
+.notice{border-radius:14px}
+.modalback{background:rgba(6,24,19,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal{border-radius:22px;box-shadow:0 30px 80px -20px rgba(6,24,19,.55);animation:undPop .22s cubic-bezier(.2,.8,.3,1)}
+.modal h2{font-weight:750;letter-spacing:-.02em}
+.category-modal-list{border-radius:12px}
+.footer{font-weight:500}
+*{scrollbar-width:thin;scrollbar-color:#c3d0c9 transparent}
+@keyframes undPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.modal{animation:none}.btn{transition:none}}
+}
+
 </style></head><body>
 <header class="hero"><div class="eyebrow">VIHARA DHARMA SHANTI</div><h1>Hasil Undian Sumbangan Berhadiah</h1><p>Tanjung Batu Kundur · Tahun 2026</p></header>
 <main class="wrap"><section class="panel">
