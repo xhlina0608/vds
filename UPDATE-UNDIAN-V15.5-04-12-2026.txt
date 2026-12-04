@@ -1,0 +1,6 @@
+VDS UNDIAN 2026 - V15.5
+- Satu tombol Simpan di atas tabel menyimpan seluruh baris yang diedit langsung ke database.
+- Tombol Simpan per baris dan Tampilkan Semua dihapus.
+- Tombol Tampilkan per baris tetap terpisah untuk menayangkan kelompok yang sudah tersimpan.
+- Teks Mode admin aktif disembunyikan.
+- Tidak ada perubahan SQL/database.
