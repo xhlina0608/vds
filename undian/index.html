@@ -1202,7 +1202,7 @@ body{font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-s
 </style></head><body>
 <header class="hero"><div class="eyebrow">VIHARA DHARMA SHANTI</div><h1>Hasil Undian Sumbangan Berhadiah</h1><p>Tanjung Batu Kundur · Tahun 2026</p></header>
 <main class="wrap"><section class="panel">
-<div class="top-actions"><div class="top-title"><strong>Daftar Hadiah & Pemenang</strong><div class="small" id="viewLabel">Informasi hasil undian</div></div><div class="admin-tools"><button class="btn light" id="adminBtn">Login Admin</button></div><div class="admin-tools backup-tools-top hidden" id="backupTools"><button class="btn light hidden" id="chooseWebsiteBtn" type="button" onclick="window.location.href='../?select-website=1'">Pilih Website</button><button class="btn light" id="exportBtn">Unduh backup data</button><label class="btn light" for="importFile">Pulihkan backup</label><input id="importFile" type="file" accept="application/json" class="hidden"><button class="btn gold" id="printBtn">Export PDF / Cetak</button><button class="btn light" id="standbyAudienceBtn" type="button" onclick="openAudienceStandby()">Mode Background / Standby</button><button class="btn light" id="openAudienceBtn" type="button" onclick="openAudienceScreen()">Lihat layar penonton</button><button class="btn light" id="logoutBtn">Keluar Admin</button></div></div>
+<div class="top-actions"><div class="top-title"><strong>Daftar Hadiah & Pemenang</strong><div class="small" id="viewLabel">Informasi hasil undian</div></div><div class="admin-tools"><button class="btn light" id="adminBtn">Login Admin</button></div><div class="admin-tools backup-tools-top hidden" id="backupTools"><button class="btn light hidden" id="chooseWebsiteBtn" type="button" onclick="window.location.href='../?select-website=1'">Pilih Website</button><button class="btn light" id="exportBtn">Unduh backup data</button><label class="btn light" for="importFile">Pulihkan backup</label><input id="importFile" type="file" accept="application/json" class="hidden"><button class="btn gold" id="printBtn">Export PDF / Cetak</button><button class="btn" id="excelBtn" type="button">Export Excel</button><button class="btn light" id="standbyAudienceBtn" type="button" onclick="openAudienceStandby()">Mode Background / Standby</button><button class="btn light" id="openAudienceBtn" type="button" onclick="openAudienceScreen()">Lihat layar penonton</button><button class="btn light" id="logoutBtn">Keluar Admin</button></div></div>
 <div class="stats"><div class="stat"><b>120</b><span>Nomor undian</span></div><div class="stat"><b id="groupCount">15</b><span>Kelompok hadiah</span></div><div class="stat"><b id="winnerCount">0</b><span>Pemenang terinput</span></div></div>
 <div id="adminNotice" class="notice hidden">Mode admin aktif. Daftar barang diurutkan dari nomor 120 ke 001. Edit langsung pada tabel dan tekan Simpan pada baris yang diubah. Gunakan scroll halaman browser untuk melihat seluruh daftar.</div>
 <div class="toolbar"><input id="search" class="field" placeholder="Cari nama barang, nomor kupon, atau pemenang…"><select id="group"><option value="">Semua kelompok</option></select><button class="btn gold hidden" id="publishGroupBtn" type="button">Tampilkan kelompok ke layar</button><div class="category-manage-bar" id="categoryManageBar"><button class="btn light" id="manageCategoriesBtn" type="button">＋ Kelola nama kelompok</button></div><button class="btn" id="reset">Reset filter</button></div>
@@ -1288,7 +1288,7 @@ function render(){
  $('categoryManageBar').classList.toggle('active',canUndian('undianManageGroups'));
  $('exportBtn').classList.toggle('hidden',!canUndian('undianBackupExport'));
  document.querySelector('label[for="importFile"]')?.classList.toggle('hidden',!canUndian('undianBackupRestore'));
- $('printBtn').classList.toggle('hidden',!canUndian('undianPrint'));
+ $('printBtn').classList.toggle('hidden',!canUndian('undianPrint'));$('excelBtn').classList.toggle('hidden',!canUndian('undianPrint'));
  $('standbyAudienceBtn').classList.toggle('hidden',!canUndian('undianStandby'));
  $('openAudienceBtn').classList.toggle('hidden',!canUndian('undianView'));
  $('publishGroupBtn')?.classList.toggle('hidden',!(isAdmin&&canUndian('undianPublish')&&Boolean($('group').value)));
@@ -1434,6 +1434,80 @@ function buildPrint(){
  root.innerHTML=pages.join('');
 }
 window.addEventListener('beforeprint',buildPrint);
+/* ===== EXPORT EXCEL — format sama dengan PDF (40 baris/halaman, A4 portrait, judul di tiap halaman) ===== */
+async function buildUndianXlsx(all,winners,outType){
+ const clean=v=>String(v==null?'':v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+ const x=v=>clean(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ const phoneMask=v=>{const d=String(v||'').replace(/\D/g,'');if(!d)return '';if(d.length<=8)return d;return d.slice(0,4)+'-XXXX-'+d.slice(8)};
+ const PER_PAGE=40, COLS=['A','B','C','D','E'];
+ const TITLE='HASIL UNDIAN SUMBANGAN BERHADIAH', SUB='VIHARA DHARMA SHANTI · TANJUNG BATU KUNDUR · TAHUN 2026';
+ const HEAD=['NO.','NAMA BARANG','NO. KUPON','NAMA PEMENANG','NO. HP'];
+ const rowsData=all.map(p=>{const w=winners[p.no]||{};return [String(p.no).padStart(3,'0'),clean(p.prize),clean(w.coupon),clean(w.name).toLocaleUpperCase('id-ID'),phoneMask(w.phone)]});
+ const maxLen=i=>rowsData.reduce((m,r)=>Math.max(m,r[i].length),0);
+ const wPrize=Math.min(60,Math.max(30,maxLen(1)+4)), wWin=Math.min(45,Math.max(30,maxLen(3)+4));
+ const widths=[8.5,wPrize,17,wWin,28];
+ const str=(ref,s,v)=>v===''?`<c r="${ref}" s="${s}"/>`:`<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+ let xml='',merges=[],breaks=[],r=0;
+ for(let i=0;i<rowsData.length||i===0;i+=PER_PAGE){
+  const chunk=rowsData.slice(i,i+PER_PAGE);
+  r++;xml+=`<row r="${r}" ht="26" customHeight="1">`+COLS.map((c,k)=>str(c+r,1,k===0?TITLE:'')).join('')+'</row>';merges.push(`A${r}:E${r}`);
+  r++;xml+=`<row r="${r}" ht="21" customHeight="1">`+COLS.map((c,k)=>str(c+r,2,k===0?SUB:'')).join('')+'</row>';merges.push(`A${r}:E${r}`);
+  r++;xml+=`<row r="${r}" ht="6" customHeight="1"/>`;
+  r++;xml+=`<row r="${r}" ht="24" customHeight="1">`+COLS.map((c,k)=>str(c+r,3,HEAD[k])).join('')+'</row>';
+  chunk.forEach((row,j)=>{
+   r++;const even=j%2===1;
+   const st=[even?5:4,even?7:6,even?9:8,even?11:10,even?9:8];
+   xml+=`<row r="${r}" ht="19" customHeight="1">`+COLS.map((c,k)=>str(c+r,st[k],row[k])).join('')+'</row>';
+  });
+  if(i+PER_PAGE<rowsData.length)breaks.push(r);
+  if(!rowsData.length)break;
+ }
+ const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+  +'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:E'+r+'"/><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>'
+  +'<cols>'+widths.map((w,k)=>`<col min="${k+1}" max="${k+1}" width="${w}" customWidth="1"/>`).join('')+'</cols>'
+  +'<sheetData>'+xml+'</sheetData>'
+  +`<mergeCells count="${merges.length}">`+merges.map(m=>`<mergeCell ref="${m}"/>`).join('')+'</mergeCells>'
+  +'<printOptions horizontalCentered="1"/><pageMargins left="0.354" right="0.354" top="0.315" bottom="0.315" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>'
+  +(breaks.length?`<rowBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">`+breaks.map(b=>`<brk id="${b}" max="16383" man="1"/>`).join('')+'</rowBreaks>':'')
+  +'</worksheet>';
+ const font=(sz,b,col)=>`<font>${b?'<b/>':''}<sz val="${sz}"/><color rgb="FF${col}"/><name val="Arial"/><family val="2"/></font>`;
+ const fill=c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`;
+ const side=(n,st,c)=>st?`<${n} style="${st}"><color rgb="FF${c}"/></${n}>`:`<${n}/>`;
+ const border=(l,t,rr,b)=>`<border>${side('left',l[0],l[1])}${side('right',rr[0],rr[1])}${side('top',t[0],t[1])}${side('bottom',b[0],b[1])}<diagonal/></border>`;
+ const T=['thin','D1DDD4'], TT=['thin','DCE7DF'], M=['medium','174638'];
+ const xf=(f,fl,bd,h,ind,wrap)=>`<xf numFmtId="0" fontId="${f}" fillId="${fl}" borderId="${bd}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center"${ind?` indent="${ind}"`:''}${wrap?' wrapText="1"':''}/></xf>`;
+ const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+  +'<fonts count="6">'+font(10,0,'20352F')+font(14,1,'153F33')+font(11,1,'153F33')+font(10,1,'FFFFFF')+font(10,1,'174638')+font(10,1,'20352F')+'</fonts>'
+  +'<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('F7FAF7')+fill('174638')+fill('F2F7F3')+fill('FFFFFF')+'</fills>'
+  +'<borders count="4"><border><left/><right/><top/><bottom/><diagonal/></border>'+border(T,T,T,T)+border(TT,M,TT,TT)+border(TT,TT,TT,TT)+'</borders>'
+  +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+  +'<cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+  +xf(1,2,2,'center')+xf(2,2,3,'center')+xf(3,3,1,'center',0,1)
+  +xf(4,5,1,'center')+xf(4,4,1,'center')+xf(5,5,1,'left',1)+xf(5,4,1,'left',1)
+  +xf(0,5,1,'center')+xf(0,4,1,'center')+xf(5,5,1,'center')+xf(5,4,1,'center')+'</cellXfs>'
+  +'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+ const zip=new JSZip();
+ zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+ zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+ zip.file('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="Hasil Undian" sheetId="1" r:id="rId1"/></sheets></workbook>');
+ zip.file('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+ zip.file('xl/styles.xml',styles);
+ zip.file('xl/worksheets/sheet1.xml',sheet);
+ return zip.generateAsync({type:outType||'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',compression:'DEFLATE'});
+}
+
+$('excelBtn').onclick=async()=>{
+ if(!canUndian('undianPrint')){alert('Akses export Excel belum diberikan.');return;}
+ if(typeof JSZip==='undefined'){alert('Library Excel belum termuat. Periksa koneksi internet lalu coba lagi.');return;}
+ const btn=$('excelBtn'),old=btn.textContent;btn.disabled=true;btn.textContent='Menyiapkan…';
+ try{
+  const blob=await buildUndianXlsx(PRIZES.slice().sort((a,b)=>a.no-b.no),winners);
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Hasil-Undian-2026.xlsx';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ }catch(e){alert('Gagal membuat file Excel: '+(e&&e.message||e));}
+ finally{btn.disabled=false;btn.textContent=old;}
+};
+
 render();
 
 function prizeNames(){return [...new Set(PRIZES.map(p=>String(p.prize||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id-ID'));}
@@ -1585,6 +1659,7 @@ if(audienceMode){renderAudience();document.title='Pengumuman Pemenang | Vihara D
 
 </script>
 <!-- VDS SSO + CLOUD DATA LAYER: uses the existing VDS session; no second login -->
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script id="undian-vds-cloud-layer">
 (()=>{
