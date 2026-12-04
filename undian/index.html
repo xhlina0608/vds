@@ -1540,8 +1540,9 @@ function getAudienceState(){try{return JSON.parse(localStorage.getItem(AUDIENCE_
 function setAudienceState(patch){const old=getAudienceState();const next={...old,...patch,updatedAt:Date.now()};localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(next));renderAudience();}
 function winnerSavedTime(w){const t=Date.parse(w?.savedAt||'');return Number.isFinite(t)?t:null;}
 function compareWinnerInputOrder(a,b){const ta=winnerSavedTime(a),tb=winnerSavedTime(b);if(ta!==null&&tb!==null&&ta!==tb)return ta-tb;if(ta!==null&&tb===null)return -1;if(ta===null&&tb!==null)return 1;return Number(a.no)-Number(b.no);}
+function sortPrizeRowsForAudience(rows){const list=rows.slice();const names=new Set(list.map(x=>String(x.prize||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('id-ID')).filter(Boolean));if(list.length>=5&&names.size===1)return list.sort((a,b)=>Number(b.no)-Number(a.no));return list.sort(compareWinnerInputOrder);}
 function audiencePhoneMask(value){const d=String(value||'').replace(/\D/g,'');if(!d)return '';if(d.length<=7)return d;return d.slice(0,4)+'-xxxx-'+d.slice(-3);}
-function winnersForPrize(prize){return PRIZES.filter(p=>String(p.prize||'').trim()===String(prize||'').trim()).map(p=>({no:p.no,prize:p.prize,...(winners[p.no]||{})})).sort(compareWinnerInputOrder);}
+function winnersForPrize(prize){return sortPrizeRowsForAudience(PRIZES.filter(p=>String(p.prize||'').trim()===String(prize||'').trim()).map(p=>({no:p.no,prize:p.prize,...(winners[p.no]||{})})));}
 function renderAudience(){
  if(!audienceMode)return;
  const state=getAudienceState();
@@ -1909,8 +1910,8 @@ async function deleteRowCloud(no){
 }
 async function publishSinglePrizeAudience(no,prize){
  const key=String(prize.prize||'').trim();
- const slots=PRIZES.filter(p=>Number(p.group)===Number(prize.group))
-   .map(p=>({no:p.no,...(winners[p.no]||{})})).sort(compareWinnerInputOrder);
+ const slots=sortPrizeRowsForAudience(PRIZES.filter(p=>Number(p.group)===Number(prize.group))
+   .map(p=>({no:p.no,prize:p.prize,...(winners[p.no]||{})})));
  if(!slots.length)throw new Error('Tidak ada nomor undian untuk hadiah ini.');
  // Nomor kupon bersifat opsional saat publikasi. Semua slot hadiah dalam
  // kelompok tetap dikirim agar nama saja, kupon saja, atau keduanya kosong
@@ -1927,7 +1928,7 @@ async function publishGroupAudience(groupId){
  const id=Number(groupId||0);
  if(!id)throw new Error('Pilih kelompok hadiah terlebih dahulu.');
  const groupName=(GROUPS.find(g=>Number(g.id)===id)||{}).name||('Kelompok '+id);
- const groupPrizes=PRIZES.filter(p=>Number(p.group)===id).sort((a,b)=>compareWinnerInputOrder({no:a.no,...(winners[a.no]||{})},{no:b.no,...(winners[b.no]||{})}));
+ const groupPrizes=sortPrizeRowsForAudience(PRIZES.filter(p=>Number(p.group)===id).map(p=>({...p,...(winners[p.no]||{})})));
  if(!groupPrizes.length)throw new Error('Kelompok ini belum memiliki barang.');
  // Nomor kupon tidak wajib untuk menayangkan kelompok. Publikasikan seluruh
  // slot hadiah agar pemenang tanpa nomor kupon tetap muncul di layar.
