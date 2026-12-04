@@ -1,0 +1,11 @@
+VDS UNDIAN 2026 - V15.9 ANIMASI NOMOR HP
+
+Perubahan:
+- Nomor HP tersensor di layar penonton sekarang ikut animasi reveal yang sama dengan nama pemenang dan nomor kupon.
+- Berlaku untuk tampilan hadiah tunggal/banyak dan tampilan kelompok hadiah.
+- Perubahan nomor HP saja juga akan memicu animasi saat hasil ditampilkan ulang.
+- Masking nomor HP tetap dipertahankan; tidak menampilkan nomor penuh.
+- Tidak ada perubahan SQL atau struktur database.
+
+Deployment:
+Ganti file undian/index.html di GitHub dengan file dari ZIP patch ini, commit, tunggu Vercel Ready, lalu refresh layar admin dan penonton.
