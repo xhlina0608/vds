@@ -1,0 +1,13 @@
+VDS UNDIAN 2026 - V15.10 RESPONSIVE AUDIENCE TABLE
+
+Basis: V15.9 ANIMASI NO HP.
+Perubahan:
+- Layout tabel layar penonton khusus HP portrait: lebar kolom nama, nomor kupon, dan nomor HP diseimbangkan.
+- Nomor HP dibuat satu baris, ukuran font adaptif, tanpa ellipsis agar tidak terpotong pada layar HP umum.
+- Single-mode (satu kelompok hadiah) menggunakan tiga kolom proporsional tanpa kolom nomor urut.
+- Tablet portrait mendapat penyesuaian proporsi kolom tersendiri.
+- Layout laptop, MacBook, TV/LED landscape tidak diubah.
+- Logika data, animasi reveal nama/kupon/HP, admin, Simpan, Tampilkan, Hapus, dan Supabase tidak diubah.
+
+File untuk update: undian/index.html
+Tidak ada perubahan SQL atau Supabase.
