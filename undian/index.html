@@ -34,9 +34,9 @@
 .admin-cell.winner-input{text-transform:uppercase;font-weight:650}
 .admin-cell.number-input{text-align:center;font-variant-numeric:tabular-nums}
 .admin-cell.category-input{cursor:pointer}
-.admin-row-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.admin-row-actions .btn{padding:8px 10px;font-size:11px}
-.admin-save-row{background:#e4f0e8;color:#17533e;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+.admin-row-actions{display:flex;flex-direction:column;align-items:stretch;gap:5px;flex-wrap:nowrap;min-width:112px}\n.tablebox.admin-mode th:last-child,.tablebox.admin-mode td:last-child{min-width:132px}
+.admin-row-actions .btn{display:block;width:100%;min-width:0;padding:8px 7px;font-size:11px;line-height:1.25;white-space:normal}
+.admin-save-row{background:#175f49!important;color:#fff!important;border:1px solid #175f49!important;font-weight:750;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
 .tablebox.admin-mode .admin-row-actions .admin-save-row:hover,.tablebox.admin-mode .admin-row-actions .admin-save-row:focus-visible{background:#17533e!important;color:#fff!important;box-shadow:0 3px 9px rgba(23,83,62,.24);outline:2px solid rgba(23,83,62,.16);outline-offset:1px}
 .admin-dirty{box-shadow:inset 3px 0 #c39a45}
 .admin-batch-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;margin:8px 0 12px;border:1px solid #e5d8b7;border-radius:12px;background:#fffaf0}
@@ -1216,7 +1216,6 @@ body{font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-s
 <div class="stats"><div class="stat"><b>120</b><span>Nomor undian</span></div><div class="stat"><b id="groupCount">15</b><span>Kelompok hadiah</span></div><div class="stat"><b id="winnerCount">0</b><span>Pemenang terinput</span></div></div>
 <div id="adminNotice" class="notice hidden"></div>
 <div class="toolbar"><input id="search" class="field" placeholder="Cari nama barang, nomor kupon, atau pemenang…"><select id="group"><option value="">Semua kelompok</option></select><button class="btn gold hidden" id="publishGroupBtn" type="button">Tampilkan kelompok ke layar</button><div class="category-manage-bar" id="categoryManageBar"><button class="btn light" id="manageCategoriesBtn" type="button">＋ Kelola nama kelompok</button></div><button class="btn" id="reset">Reset filter</button></div>
-<div class="admin-batch-bar hidden" id="adminBatchBar"><div><strong id="draftCountLabel">Ada perubahan yang belum disimpan.</strong></div><div class="admin-batch-actions"><button class="btn" id="saveAllBtn" type="button" onclick="saveAllDraftsOnly()">Simpan</button></div></div>
 <div class="status" id="status">Menampilkan 120 dari 120 data</div>
 <div class="tablebox" id="tablebox"><table><thead id="tableHead"><tr><th>NO.</th><th>NAMA BARANG</th><th>NOMOR KUPON</th><th>NAMA PEMENANG</th><th>NO. HP</th><th class="adminCol hidden">STATUS / AKSI</th></tr></thead><tbody id="tbody"></tbody></table></div>
 
@@ -1281,8 +1280,10 @@ function render(){
      const categoryOptions=GROUPS.map(g=>`<option value="${g.id}" ${Number(rowGroup)===g.id?'selected':''}>${esc(g.name)}</option>`).join('');
      const canPrize=canUndian('undianEditPrize'),canGroup=canUndian('undianManageGroups'),canWinner=canUndian('undianEditWinner');
      const canSave=canPrize||canGroup||canWinner,canPublish=canUndian('undianPublish');
-     const combinedAction=`${canPublish?`<button class="btn gold" onclick="publishSavedGroup(${x.no})">Tampilkan</button>`:''}`;
-     const actions=`<td data-label="AKSI"><div class="admin-row-actions">${combinedAction}${canUndian('undianDeleteWinner')&&(w.name||w.coupon||w.phone)?`<button class="btn danger" onclick="deleteUndianWinner(${x.no})">Hapus pemenang</button>`:''}</div></td>`;
+     const rowSaveAction=canSave?`<button class="btn admin-save-row" type="button" onclick="saveAdminRow(${x.no})">Simpan</button>`:'';
+     const rowPublishAction=canPublish?`<button class="btn gold" type="button" onclick="publishSavedGroup(${x.no})">Tampilkan</button>`:'';
+     const rowDeleteAction=canUndian('undianDeleteWinner')&&(w.name||w.coupon||w.phone)?`<button class="btn danger" type="button" onclick="deleteUndianWinner(${x.no})">Hapus pemenang</button>`:'';
+     const actions=`<td data-label="AKSI"><div class="admin-row-actions">${rowSaveAction}${rowPublishAction}${rowDeleteAction}</div></td>`;
      rows+=`<tr data-admin-row="${x.no}" class="${draft?'admin-row-pending':''}"><td data-label="NO."><span class="num">${String(x.no).padStart(3,'0')}</span></td><td data-label="NAMA BARANG"><input class="admin-cell prize-input" data-field="prize" value="${esc(rowPrize)}" ${canPrize?'':'disabled'} aria-label="Nama barang nomor ${x.no}"></td><td data-label="KATEGORI"><select class="admin-cell category-input" data-field="group" ${canGroup?'':'disabled'} aria-label="Kategori nomor ${x.no}">${categoryOptions}</select></td><td data-label="NO. KUPON"><input class="admin-cell number-input" data-field="coupon" value="${esc(w.coupon||'')}" ${canWinner?'':'disabled'} inputmode="numeric" maxlength="5" pattern="[0-9]{1,5}" placeholder="Kupon (opsional)"></td><td data-label="NAMA PEMENANG"><input class="admin-cell winner-input" data-field="name" value="${esc(w.name||'')}" ${canWinner?'':'disabled'} placeholder="Nama pemenang"></td><td data-label="NO. HP"><input class="admin-cell number-input" data-field="phone" value="${esc(w.phone||'')}" ${canWinner?'':'disabled'} inputmode="numeric" maxlength="15" pattern="[0-9]{0,15}" placeholder="Nomor HP (opsional)"></td>${actions}</tr>`;
    }else{
      rows+=`<tr><td data-label="NO."><span class="num">${String(x.no).padStart(3,'0')}</span></td><td data-label="NAMA BARANG">${esc(x.prize)}</td><td data-label="NO. KUPON">${w.coupon?`<span class="num">${esc(w.coupon)}</span>`:'<span class="empty">Belum diisi</span>'}</td><td data-label="NAMA PEMENANG">${w.name?`<span class="winner">${esc(w.name.toLocaleUpperCase('id-ID'))}</span>`:'<span class="empty">Belum diumumkan</span>'}</td><td data-label="NO. HP">${w.phone?`<span>${esc(maskPhone(w.phone))}</span>`:'<span class="empty">—</span>'}</td></tr>`;
