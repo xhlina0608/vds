@@ -2544,3 +2544,20 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
 }
 </style>
 </body></html>
+
+<style>
+
+/* V15.2 FIX: pastikan label aksi admin selalu terlihat pada SEMUA baris. */
+.tablebox.admin-mode .admin-row-actions button.admin-save-row,
+.tablebox.admin-mode .admin-row-actions button.btn.gold,
+.tablebox.admin-mode .admin-row-actions button.btn.danger {
+  display:inline-flex !important; align-items:center !important; justify-content:center !important;
+  color:#fff !important; font-size:12px !important; font-weight:750 !important;
+  line-height:1.25 !important; letter-spacing:normal !important; text-indent:0 !important;
+  -webkit-text-fill-color:#fff !important; opacity:1 !important; visibility:visible !important;
+  min-height:38px; white-space:normal !important;
+}
+.tablebox.admin-mode .admin-row-actions button.admin-save-row { background:#176047 !important; }
+.tablebox.admin-mode .admin-row-actions button.btn.gold { background:#bd9139 !important; }
+.tablebox.admin-mode .admin-row-actions button:disabled { opacity:.75 !important; }
+</style>
