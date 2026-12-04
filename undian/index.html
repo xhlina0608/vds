@@ -1280,9 +1280,9 @@ function render(){
      const categoryOptions=GROUPS.map(g=>`<option value="${g.id}" ${Number(rowGroup)===g.id?'selected':''}>${esc(g.name)}</option>`).join('');
      const canPrize=canUndian('undianEditPrize'),canGroup=canUndian('undianManageGroups'),canWinner=canUndian('undianEditWinner');
      const canSave=canPrize||canGroup||canWinner,canPublish=canUndian('undianPublish');
-     const rowSaveAction=canSave?`<button class="btn admin-save-row" type="button" onclick="saveAdminRow(${x.no})">Simpan</button>`:'';
-     const rowPublishAction=canPublish?`<button class="btn gold" type="button" onclick="publishSavedGroup(${x.no})">Tampilkan</button>`:'';
-     const rowDeleteAction=canUndian('undianDeleteWinner')&&(w.name||w.coupon||w.phone)?`<button class="btn danger" type="button" onclick="deleteUndianWinner(${x.no})">Hapus pemenang</button>`:'';
+     const rowSaveAction=canSave?`<button class="btn admin-save-row" type="button" data-save-admin-row="${x.no}">Simpan</button>`:'';
+     const rowPublishAction=canPublish?`<button class="btn gold" type="button" data-publish-admin-row="${x.no}">Tampilkan</button>`:'';
+     const rowDeleteAction=canUndian('undianDeleteWinner')&&(w.name||w.coupon||w.phone)?`<button class="btn danger" type="button" data-delete-admin-row="${x.no}">Hapus pemenang</button>`:'';
      const actions=`<td data-label="AKSI"><div class="admin-row-actions">${rowSaveAction}${rowPublishAction}${rowDeleteAction}</div></td>`;
      rows+=`<tr data-admin-row="${x.no}" class="${draft?'admin-row-pending':''}"><td data-label="NO."><span class="num">${String(x.no).padStart(3,'0')}</span></td><td data-label="NAMA BARANG"><input class="admin-cell prize-input" data-field="prize" value="${esc(rowPrize)}" ${canPrize?'':'disabled'} aria-label="Nama barang nomor ${x.no}"></td><td data-label="KATEGORI"><select class="admin-cell category-input" data-field="group" ${canGroup?'':'disabled'} aria-label="Kategori nomor ${x.no}">${categoryOptions}</select></td><td data-label="NO. KUPON"><input class="admin-cell number-input" data-field="coupon" value="${esc(w.coupon||'')}" ${canWinner?'':'disabled'} inputmode="numeric" maxlength="5" pattern="[0-9]{1,5}" placeholder="Kupon (opsional)"></td><td data-label="NAMA PEMENANG"><input class="admin-cell winner-input" data-field="name" value="${esc(w.name||'')}" ${canWinner?'':'disabled'} placeholder="Nama pemenang"></td><td data-label="NO. HP"><input class="admin-cell number-input" data-field="phone" value="${esc(w.phone||'')}" ${canWinner?'':'disabled'} inputmode="numeric" maxlength="15" pattern="[0-9]{0,15}" placeholder="Nomor HP (opsional)"></td>${actions}</tr>`;
    }else{
@@ -1886,22 +1886,30 @@ function applyPublication(payload){
 async function saveRowCloud(no,d){
  const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)throw new Error('Data hadiah tidak ditemukan.');
  const canPrize=canUndian('undianEditPrize'),canGroup=canUndian('undianManageGroups'),canWinner=canUndian('undianEditWinner');
- if(canPrize||canGroup){
-  const patch={};if(canPrize){patch.prize=String(d.prize||'').trim();await request(api('rpc/undian_update_prize_name'),{method:'POST',body:JSON.stringify({p_no:Number(no),p_prize:patch.prize})});prize.prize=patch.prize;}if(canGroup){patch.group_id=Number(d.group);await request(api('rpc/undian_update_prize_group'),{method:'POST',body:JSON.stringify({p_no:Number(no),p_group_id:patch.group_id})});prize.group=patch.group_id;}
- }
+ const tasks=[];
+ const nextPrize=String(d.prize||'').trim(),nextGroup=Number(d.group);
+ if(canPrize)tasks.push(request(api('rpc/undian_update_prize_name'),{method:'POST',body:JSON.stringify({p_no:Number(no),p_prize:nextPrize})}));
+ if(canGroup)tasks.push(request(api('rpc/undian_update_prize_group'),{method:'POST',body:JSON.stringify({p_no:Number(no),p_group_id:nextGroup})}));
+ let w=null;
  if(canWinner){
-  const w={coupon:String(d.coupon||'').trim(),name:String(d.name||'').trim(),phone:String(d.phone||'').trim(),savedAt:new Date().toISOString()};
-  // Simpan tetap boleh walau nomor kupon/nama/HP kosong. Penghapusan hanya melalui tombol Hapus.
-  await request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:Number(no),coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:w.savedAt})});
-  winners[no]=w;
+  w={coupon:String(d.coupon||'').trim(),name:String(d.name||'').trim(),phone:String(d.phone||'').trim(),savedAt:new Date().toISOString()};
+  // Pemenang disimpan langsung; penayangan tetap dilakukan terpisah melalui tombol Tampilkan.
+  tasks.push(request(api('undian_winners','on_conflict=prize_no'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({prize_no:Number(no),coupon:w.coupon,winner_name:w.name,phone:w.phone,updated_by:userId,updated_at:w.savedAt})}));
  }
- localStorage.setItem(STORE_KEY,JSON.stringify(winners));localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));render();
+ if(!tasks.length)throw new Error('Akun ini tidak memiliki izin untuk menyimpan data.');
+ // Operasi pada tabel/RPC yang berbeda dijalankan bersamaan agar lebih cepat.
+ await Promise.all(tasks);
+ if(canPrize)prize.prize=nextPrize;
+ if(canGroup)prize.group=nextGroup;
+ if(canWinner)winners[no]=w;
+ localStorage.setItem(STORE_KEY,JSON.stringify(winners));
+ localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));
 }
 
 async function deleteRowCloud(no){
  if(!canUndian('undianDeleteWinner'))throw new Error('Akses hapus pemenang belum diberikan.');
  await request(api('undian_winners','prize_no=eq.'+encodeURIComponent(no)),{method:'DELETE',headers:{Prefer:'return=minimal'}});
- delete winners[no];localStorage.setItem(STORE_KEY,JSON.stringify(winners));render();
+ delete winners[no];localStorage.setItem(STORE_KEY,JSON.stringify(winners));
 }
 async function publishSinglePrizeAudience(no,prize){
  const key=String(prize.prize||'').trim();
@@ -2037,7 +2045,32 @@ window.publishSelectedGroupAudience=async()=>{
  }catch(e){noticeVDS('Gagal menampilkan kelompok: '+e.message);}
 };
 document.getElementById('publishGroupBtn')?.addEventListener('click',()=>window.publishSelectedGroupAudience());
-window.deleteUndianWinner=async no=>{if(!canUndian('undianDeleteWinner')){noticeVDS('Akses hapus pemenang belum diberikan.');return;}try{await deleteRowCloud(no);noticeVDS('Data pemenang berhasil dihapus.');}catch(e){noticeVDS('Gagal menghapus data: '+e.message);}};
+window.deleteUndianWinner=async no=>{
+ if(!canUndian('undianDeleteWinner')){noticeVDS('Akses hapus pemenang belum diberikan.');return;}
+ if(!confirm('Hapus data pemenang nomor '+no+'?'))return;
+ try{await deleteRowCloud(no);render();noticeVDS('Data pemenang berhasil dihapus.');}
+ catch(e){noticeVDS('Gagal menghapus data: '+e.message,6500);}
+};
+// Aksi tabel memakai event delegation (bukan onclick inline) agar konsisten
+// setelah tabel dirender ulang dan tidak bergantung pada inline-script policy.
+document.addEventListener('click',async e=>{
+ const btn=e.target?.closest?.('[data-save-admin-row],[data-publish-admin-row],[data-delete-admin-row]');
+ if(!btn)return;
+ e.preventDefault();e.stopPropagation();
+ if(btn.dataset.busy==='1')return;
+ btn.dataset.busy='1';
+ const original=btn.textContent;
+ btn.disabled=true;
+ btn.textContent='Memproses…';
+ try{
+  if(btn.hasAttribute('data-save-admin-row'))await window.saveAdminRow(Number(btn.dataset.saveAdminRow));
+  else if(btn.hasAttribute('data-publish-admin-row'))await window.publishSavedGroup(Number(btn.dataset.publishAdminRow));
+  else if(btn.hasAttribute('data-delete-admin-row'))await window.deleteUndianWinner(Number(btn.dataset.deleteAdminRow));
+ }catch(err){noticeVDS('Aksi gagal: '+(err?.message||err),6500);}
+ finally{
+  if(btn.isConnected){btn.disabled=false;btn.textContent=original;delete btn.dataset.busy;}
+ }
+},true);
 window.publishAudience=async()=>{
  if(!canUndian('undianPublish')){noticeVDS('Akses publikasi hasil belum diberikan.');return;}
  try{
