@@ -1366,29 +1366,7 @@ window.saveAdminRow=async no=>{
   window.noticeVDS?.('Data berhasil disimpan. Tekan Tampilkan jika sudah siap diumumkan.');
  }catch(e){console.error('[Undian] Simpan baris gagal:',e);window.noticeVDS?.('Gagal menyimpan data: '+(e?.message||e));}
 };
-window.saveAndShowAudience=no=>{
- const d=readAdminRow(no);if(!d)return;
- const err=validateAdminData(d,no);if(err){alert(err);return;}
- const prize=PRIZES.find(x=>x.no===no);if(!prize)return;
- const winnersBefore={...winners};
- prize.prize=d.prize;prize.group=d.group;persistPrizes();
- if(d.coupon||d.name||d.phone)winners[no]={coupon:d.coupon,name:d.name,phone:d.phone};else delete winners[no];
- localStorage.setItem(STORE_KEY,JSON.stringify(winners));render();
- const prizeKey=String(prize.prize||'').trim();
- const matching=PRIZES.filter(p=>String(p.prize||'').trim()===prizeKey).length;
- const current=PRIZES.filter(p=>String(p.prize||'').trim()===prizeKey).sort((a,b)=>a.no-b.no).map(p=>({no:p.no,...(winners[p.no]||{})})).filter(x=>String(x.name||'').trim());
- const priorState=getAudienceState();
- const priorByPrize=priorState.publishedWinnersByPrize||{};
- const previous=priorByPrize[prizeKey]||(String(priorState.prize||'').trim()===prizeKey?Object.fromEntries(PRIZES.filter(p=>String(p.prize||'').trim()===prizeKey).map(p=>[String(p.no),winnersBefore[p.no]]).filter(([,w])=>w&&String(w.name||'').trim()).map(([k,w])=>[k,{name:String(w.name||''),coupon:String(w.coupon||''),phone:audiencePhoneMask(w.phone)}])):{});
- const revealNos=current.filter(x=>!previous[String(x.no)]||previous[String(x.no)].name!==String(x.name||'')||previous[String(x.no)].coupon!==String(x.coupon||'')||previous[String(x.no)].phone!==audiencePhoneMask(x.phone)).map(x=>x.no);
- const published={};current.forEach(x=>{published[String(x.no)]={name:String(x.name||''),coupon:String(x.coupon||''),phone:audiencePhoneMask(x.phone)}});
- const publishedWinnersByPrize={...priorByPrize,[prizeKey]:published};
- const count=current.length;
- const page=count?Math.min(Math.floor((count-1)/10),Math.max(0,Math.ceil(matching/10)-1)):0;
- setAudienceState({prize:prize.prize,page,mode:'results',revealNos,publishedWinnersByPrize});
- const url=new URL(location.href);url.searchParams.set('mode','audience');
- window.open(url.toString(),'undianAudienceScreen');
-};
+
 window.openAudienceStandby=()=>{
  setAudienceState({mode:'standby'});
  const url=new URL(location.href);url.searchParams.set('mode','audience');
@@ -1704,6 +1682,7 @@ const audienceModeNow=new URLSearchParams(location.search).get('mode')==='audien
 let token=localStorage.getItem('vds_access_token')||sessionStorage.getItem('vds_access_token')||'';
 let userId='',role='',undianPermissions={},cloudReady=false,cloudBusy=false,cloudClient=null,undianRealtimeChannel=null,undianRealtimeTimer=null,undianRealtimePending=false;
 let audiencePublicationPoll=null,audienceLastPayload='';
+let adminPublishBusy=0;
 function canUndian(key){return role==='admin'||undianPermissions[key]===true;}
 // The original page renderer lives outside this IIFE; expose the authenticated checker globally.
 window.canUndian = canUndian;
@@ -1845,6 +1824,9 @@ async function loadCloud(){
 }
 function scheduleUndianCloudReload(){
  if(audienceModeNow)return;
+ // Jangan biarkan event Realtime memuat ulang PRIZES/winners di tengah
+ // proses Simpan -> Tampilkan. Reload dijalankan setelah publikasi selesai.
+ if(adminPublishBusy>0){undianRealtimePending=true;return;}
  if(undianRealtimeTimer)clearTimeout(undianRealtimeTimer);
  undianRealtimeTimer=setTimeout(async()=>{
   undianRealtimeTimer=null;
@@ -2013,33 +1995,47 @@ window.publishSavedGroup=async no=>{
  const draft=readAdminRow(no);if(!draft)return;
  const validationError=validateAdminData(draft,no);if(validationError){alert(validationError);return;}
  const oldGroup=Number(prize.group);
+ adminPublishBusy++;
+ pendingPublishGroups.add(oldGroup);updateBatchSaveButton();
  try{
-  pendingPublishGroups.add(oldGroup);updateBatchSaveButton();
-  // Pastikan nilai yang sedang terlihat di form tersimpan terlebih dahulu,
-  // agar klik Tampilkan sekali langsung menerbitkan data terbaru, bukan data lama.
+  // Satu alur berurutan: simpan baris -> baca hasil commit -> terbitkan snapshot.
+  // Realtime admin ditahan sementara agar tidak menimpa cache di tengah alur ini.
   await saveRowCloud(no,draft);
   adminDrafts.delete(Number(no));
   const savedPrize=PRIZES.find(x=>Number(x.no)===Number(no));
   const newGroup=Number(savedPrize?.group??draft.group);
   pendingPublishGroups.add(newGroup);updateBatchSaveButton();
-  // Baca ulang data pemenang yang sudah dikomit oleh Supabase sebelum membuat
-  // snapshot publikasi. Ini mencegah snapshot pertama memakai cache winners lama.
-  const freshWinners=await request(api('undian_winners','select=prize_no,coupon,winner_name,phone,updated_at&order=prize_no.asc'));
+
+  const [freshPrizes,freshWinners]=await Promise.all([
+   request(api('undian_prizes','select=no,group_id,prize&order=no.asc')),
+   request(api('undian_winners','select=prize_no,coupon,winner_name,phone,updated_at&order=prize_no.asc'))
+  ]);
+  if(Array.isArray(freshPrizes)){
+   const cloudMap=new Map(freshPrizes.map(p=>[Number(p.no),p]));
+   PRIZES=PRIZES.map(p=>{const q=cloudMap.get(Number(p.no));return q?{...p,group:Number(q.group_id)||1,prize:String(q.prize||'')}:p;});
+  }
   winners={};
   for(const w of (Array.isArray(freshWinners)?freshWinners:[])){
    const rowNo=Number(w.prize_no);if(!Number.isFinite(rowNo))continue;
    winners[rowNo]={coupon:String(w.coupon||''),name:String(w.winner_name||''),phone:String(w.phone||''),savedAt:w.updated_at||''};
   }
   localStorage.setItem(STORE_KEY,JSON.stringify(winners));
-  await publishGroupAudience(newGroup);
-  pendingPublishGroups.delete(oldGroup);pendingPublishGroups.delete(newGroup);
+  localStorage.setItem(PRIZE_KEY,JSON.stringify(PRIZES));
+
+  const finalGroup=Number(PRIZES.find(x=>Number(x.no)===Number(no))?.group??newGroup);
+  await publishGroupAudience(finalGroup);
+
+  pendingPublishGroups.delete(oldGroup);pendingPublishGroups.delete(newGroup);pendingPublishGroups.delete(finalGroup);
   render();updateBatchSaveButton();
-  window.noticeVDS('Data tersimpan dan langsung tampil di layar penonton.');
+  window.noticeVDS('Data tersimpan dan langsung ditampilkan ke layar penonton.');
  }catch(e){
   pendingPublishGroups.delete(oldGroup);
   const currentGroup=Number(PRIZES.find(x=>Number(x.no)===Number(no))?.group??oldGroup);
   pendingPublishGroups.delete(currentGroup);updateBatchSaveButton();
   window.noticeVDS('Gagal menyimpan/menampilkan data: '+(e?.message||e));
+ }finally{
+  adminPublishBusy=Math.max(0,adminPublishBusy-1);
+  if(adminPublishBusy===0&&undianRealtimePending){undianRealtimePending=false;scheduleUndianCloudReload();}
  }
 };
 window.saveAllDraftsOnly=async()=>{
