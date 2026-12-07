@@ -1990,6 +1990,11 @@ window.publishSavedGroup=async no=>{
  if(undianRealtimeTimer){clearTimeout(undianRealtimeTimer);undianRealtimeTimer=null;undianRealtimePending=true;}
  pendingPublishGroups.add(oldGroup);updateBatchSaveButton();
  try{
+  // Tunggu loadCloud yang mungkin SUDAH berjalan sebelum tombol ditekan.
+  // Lock hanya mencegah reload baru; tanpa menunggu ini, loadCloud lama masih
+  // bisa selesai belakangan dan menimpa winners/PRIZES tepat saat publikasi.
+  while(cloudBusy) await new Promise(resolve=>setTimeout(resolve,25));
+
   // Satu alur berurutan: simpan baris -> baca hasil commit -> terbitkan snapshot.
   // Realtime admin ditahan sementara agar tidak menimpa cache di tengah alur ini.
   await saveRowCloud(no,draft);
