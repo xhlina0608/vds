@@ -1772,6 +1772,7 @@ persistGroups=function(){
 };
 
 async function loadCloud(){
+ if(!audienceModeNow&&adminPublishBusy>0){undianRealtimePending=true;return;}
  if(cloudBusy)return;cloudBusy=true;
  try{
   if(!audienceModeNow)await authenticateVDS();
@@ -1830,6 +1831,9 @@ function scheduleUndianCloudReload(){
  if(undianRealtimeTimer)clearTimeout(undianRealtimeTimer);
  undianRealtimeTimer=setTimeout(async()=>{
   undianRealtimeTimer=null;
+  // Event Realtime mungkin sudah masuk antrean sebelum tombol Tampilkan ditekan.
+  // Periksa ulang lock tepat sebelum loadCloud agar tidak menimpa snapshot publikasi.
+  if(adminPublishBusy>0){undianRealtimePending=true;return;}
   if(cloudBusy){undianRealtimePending=true;return;}
   const active=document.activeElement,activeRow=active?.closest?.('tr[data-admin-row]');
   const draft=activeRow&&active?.dataset?.field?{no:activeRow.dataset.adminRow,field:active.dataset.field,value:active.value}:null;
@@ -1973,22 +1977,9 @@ async function publishGroupAudience(groupId){
 }
 
 window.saveAndShowAudience=async no=>{
- const canSave=canUndian('undianEditPrize')||canUndian('undianManageGroups')||canUndian('undianEditWinner');
- if(!canSave||!canUndian('undianPublish')){window.noticeVDS('Akses menyimpan dan menayangkan hasil belum lengkap.');return;}
- try{
-  const d=readAdminRow(no);if(!d)return;
-  const err=validateAdminData(d,no);if(err){alert(err);return;}
-  const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)throw new Error('Data hadiah tidak ditemukan.');
-  await saveRowCloud(no,d);
-  adminDrafts.delete(Number(no));render();
-  const savedPrize=PRIZES.find(x=>Number(x.no)===Number(no));
-  const groupId=Number(savedPrize?.group??d.group);
-  pendingPublishGroups.add(groupId);updateBatchSaveButton();
-  await publishGroupAudience(groupId);
-  pendingPublishGroups.delete(groupId);updateBatchSaveButton();
-  window.noticeVDS('Data berhasil disimpan dan langsung ditampilkan ke layar penonton.');
- }catch(e){window.noticeVDS('Data mungkin sudah tersimpan, tetapi publikasi gagal: '+e.message+' · Gunakan tombol Tampilkan Ulang Kelompok.');}
+ return window.publishSavedGroup(Number(no));
 };
+
 window.publishSavedGroup=async no=>{
  if(!canUndian('undianPublish')){window.noticeVDS('Akses publikasi hasil belum diberikan.');return;}
  const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)return;
@@ -1996,6 +1987,7 @@ window.publishSavedGroup=async no=>{
  const validationError=validateAdminData(draft,no);if(validationError){alert(validationError);return;}
  const oldGroup=Number(prize.group);
  adminPublishBusy++;
+ if(undianRealtimeTimer){clearTimeout(undianRealtimeTimer);undianRealtimeTimer=null;undianRealtimePending=true;}
  pendingPublishGroups.add(oldGroup);updateBatchSaveButton();
  try{
   // Satu alur berurutan: simpan baris -> baca hasil commit -> terbitkan snapshot.
