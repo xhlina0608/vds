@@ -1703,6 +1703,7 @@ const SB_KEY='sb_publishable_KGUwbiUBXU69OPMWn2Irgw_RnEc9Lqp';
 const audienceModeNow=new URLSearchParams(location.search).get('mode')==='audience';
 let token=localStorage.getItem('vds_access_token')||sessionStorage.getItem('vds_access_token')||'';
 let userId='',role='',undianPermissions={},cloudReady=false,cloudBusy=false,cloudClient=null,undianRealtimeChannel=null,undianRealtimeTimer=null,undianRealtimePending=false;
+let audiencePublicationPoll=null,audienceLastPayload='';
 function canUndian(key){return role==='admin'||undianPermissions[key]===true;}
 // The original page renderer lives outside this IIFE; expose the authenticated checker globally.
 window.canUndian = canUndian;
@@ -1835,6 +1836,7 @@ async function loadCloud(){
   }
   cloudReady=true;clearNoticeVDS();
   setupUndianRealtime();
+  if(audienceModeNow)startAudiencePublicationPolling();
  }catch(e){
   console.error('[Undian VDS]',e);
   if(audienceModeNow){window.noticeVDS('Layar penonton gagal memuat hasil: '+(e.message||'Periksa koneksi.'));}
@@ -1892,7 +1894,27 @@ function applyPublication(payload){
   winners=payload.winners&&typeof payload.winners==='object'?payload.winners:{};
  }
  localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(payload));
+ if(audienceModeNow)audienceLastPayload=JSON.stringify(payload);
  renderAudience();
+}
+function startAudiencePublicationPolling(){
+ if(!audienceModeNow||audiencePublicationPoll)return;
+ audienceLastPayload=localStorage.getItem(AUDIENCE_STATE_KEY)||'';
+ // Fallback realtime: memastikan layar penonton menerima publikasi pertama
+ // meskipun event Realtime/storage Safari terlambat atau terlewat.
+ audiencePublicationPoll=setInterval(async()=>{
+  if(document.visibilityState!=='visible')return;
+  try{
+   const rows=await request(api('undian_audience_publication','select=payload&id=eq.1&limit=1'),{headers:{Authorization:'Bearer '+SB_KEY}});
+   const payload=rows?.[0]?.payload;
+   if(!payload)return;
+   const snapshot=JSON.stringify(payload);
+   if(snapshot!==audienceLastPayload){
+    audienceLastPayload=snapshot;
+    applyPublication(payload);
+   }
+  }catch(e){console.warn('[Undian audience sync]',e);}
+ },2000);
 }
 async function saveRowCloud(no,d){
  const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)throw new Error('Data hadiah tidak ditemukan.');
@@ -2000,6 +2022,15 @@ window.publishSavedGroup=async no=>{
   const savedPrize=PRIZES.find(x=>Number(x.no)===Number(no));
   const newGroup=Number(savedPrize?.group??draft.group);
   pendingPublishGroups.add(newGroup);updateBatchSaveButton();
+  // Baca ulang data pemenang yang sudah dikomit oleh Supabase sebelum membuat
+  // snapshot publikasi. Ini mencegah snapshot pertama memakai cache winners lama.
+  const freshWinners=await request(api('undian_winners','select=prize_no,coupon,winner_name,phone,updated_at&order=prize_no.asc'));
+  winners={};
+  for(const w of (Array.isArray(freshWinners)?freshWinners:[])){
+   const rowNo=Number(w.prize_no);if(!Number.isFinite(rowNo))continue;
+   winners[rowNo]={coupon:String(w.coupon||''),name:String(w.winner_name||''),phone:String(w.phone||''),savedAt:w.updated_at||''};
+  }
+  localStorage.setItem(STORE_KEY,JSON.stringify(winners));
   await publishGroupAudience(newGroup);
   pendingPublishGroups.delete(oldGroup);pendingPublishGroups.delete(newGroup);
   render();updateBatchSaveButton();

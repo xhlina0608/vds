@@ -1,0 +1,11 @@
+VDS UNDIAN 2026 - V15.15 FIX TAMPIL SATU KLIK (CACHE + REALTIME SAFARI)
+
+Perbaikan:
+1. Saat tombol Tampilkan diklik, data baris disimpan terlebih dahulu.
+2. Setelah simpan, daftar pemenang dibaca ulang langsung dari Supabase sebelum snapshot hasil dibuat. Ini menghindari snapshot pertama menggunakan cache lama.
+3. Layar penonton memiliki fallback sinkronisasi setiap 2 detik saat tab terlihat. Jika event Realtime/storage Safari terlambat atau terlewat, hasil tetap muncul otomatis tanpa klik kedua.
+4. Animasi 3 kolom serentak dan fungsi lain dari V15.14 dipertahankan.
+5. Tidak ada perubahan SQL atau struktur database.
+
+Deploy:
+Ganti undian/index.html di GitHub dengan file ini, commit, tunggu Vercel Ready. Setelah itu refresh sekali halaman Admin dan layar Penonton sebelum pengujian.
