@@ -2741,4 +2741,35 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
     font-size:clamp(11px,1.65vw,16px)!important;letter-spacing:-.2px!important;
   }
 }
+
+
+/* V15.13: Nama pemenang, nomor kupon, dan nomor HP tampil serentak */
+#audienceScreen .audience-row .aud-name.is-new-reveal,
+#audienceScreen .audience-row .aud-coupon.is-new-reveal,
+#audienceScreen .audience-row .aud-phone.is-new-reveal,
+#audienceScreen .audience-group-row .audience-group-name.is-new-reveal,
+#audienceScreen .audience-group-row .audience-group-coupon.is-new-reveal,
+#audienceScreen .audience-group-row .audience-group-phone.is-new-reveal,
+#audienceScreen .audience-group-data-name.is-new-reveal,
+#audienceScreen .audience-group-data-coupon.is-new-reveal,
+#audienceScreen .audience-group-data-phone.is-new-reveal {
+  opacity: 0 !important;
+  animation: audienceTextReveal .55s ease-out 0s both !important;
+  animation-delay: 0s !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #audienceScreen .audience-row .aud-name.is-new-reveal,
+  #audienceScreen .audience-row .aud-coupon.is-new-reveal,
+  #audienceScreen .audience-row .aud-phone.is-new-reveal,
+  #audienceScreen .audience-group-row .audience-group-name.is-new-reveal,
+  #audienceScreen .audience-group-row .audience-group-coupon.is-new-reveal,
+  #audienceScreen .audience-group-row .audience-group-phone.is-new-reveal,
+  #audienceScreen .audience-group-data-name.is-new-reveal,
+  #audienceScreen .audience-group-data-coupon.is-new-reveal,
+  #audienceScreen .audience-group-data-phone.is-new-reveal {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
 </style>

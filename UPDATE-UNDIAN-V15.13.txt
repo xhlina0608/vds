@@ -1,0 +1,11 @@
+VDS UNDIAN 2026 - V15.13 ANIMASI SERENTAK
+
+Perubahan:
+- Nama pemenang, nomor kupon, dan nomor HP yang tersensor memakai animasi reveal yang sama.
+- Ketiganya mulai dan selesai bersamaan (tanpa jeda/stagger antar kolom).
+- Berlaku untuk tabel pemenang tunggal/banyak dan tampilan kelompok hadiah.
+- Header admin V15.12 "NAMA PEMENANG + ALAMAT" tetap dipertahankan.
+- Tidak ada perubahan database, SQL, atau struktur penyimpanan.
+
+Deploy:
+Ganti undian/index.html di GitHub dengan file dari ZIP ini, commit, tunggu Vercel Ready, lalu refresh layar penonton.
