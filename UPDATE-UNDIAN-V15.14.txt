@@ -1,0 +1,12 @@
+VDS UNDIAN 2026 - V15.14 FIX TAMPIL SEKALI KLIK
+
+Perbaikan:
+- Tombol Tampilkan sekarang membaca data terbaru dari baris form.
+- Data baris disimpan ke database terlebih dahulu, lalu kelompok hadiah langsung dipublikasikan.
+- Menghindari layar penonton menerima data lama/kosong pada klik pertama ketika input baris belum tersimpan.
+- Tombol Simpan tetap berfungsi untuk menyimpan tanpa menayangkan.
+- Animasi nama pemenang, nomor kupon, dan nomor HP serentak dari V15.13 tetap dipertahankan.
+- Tidak ada perubahan SQL atau struktur database.
+
+Deploy:
+Ganti undian/index.html pada GitHub dengan file ini, commit, tunggu Vercel Ready, lalu uji tombol Tampilkan satu kali.

@@ -1988,8 +1988,28 @@ window.saveAndShowAudience=async no=>{
 window.publishSavedGroup=async no=>{
  if(!canUndian('undianPublish')){window.noticeVDS('Akses publikasi hasil belum diberikan.');return;}
  const prize=PRIZES.find(x=>Number(x.no)===Number(no));if(!prize)return;
- try{pendingPublishGroups.add(Number(prize.group));updateBatchSaveButton();await publishGroupAudience(prize.group);pendingPublishGroups.delete(Number(prize.group));updateBatchSaveButton();}
- catch(e){window.noticeVDS('Gagal menampilkan kelompok: '+e.message);}
+ const draft=readAdminRow(no);if(!draft)return;
+ const validationError=validateAdminData(draft,no);if(validationError){alert(validationError);return;}
+ const oldGroup=Number(prize.group);
+ try{
+  pendingPublishGroups.add(oldGroup);updateBatchSaveButton();
+  // Pastikan nilai yang sedang terlihat di form tersimpan terlebih dahulu,
+  // agar klik Tampilkan sekali langsung menerbitkan data terbaru, bukan data lama.
+  await saveRowCloud(no,draft);
+  adminDrafts.delete(Number(no));
+  const savedPrize=PRIZES.find(x=>Number(x.no)===Number(no));
+  const newGroup=Number(savedPrize?.group??draft.group);
+  pendingPublishGroups.add(newGroup);updateBatchSaveButton();
+  await publishGroupAudience(newGroup);
+  pendingPublishGroups.delete(oldGroup);pendingPublishGroups.delete(newGroup);
+  render();updateBatchSaveButton();
+  window.noticeVDS('Data tersimpan dan langsung tampil di layar penonton.');
+ }catch(e){
+  pendingPublishGroups.delete(oldGroup);
+  const currentGroup=Number(PRIZES.find(x=>Number(x.no)===Number(no))?.group??oldGroup);
+  pendingPublishGroups.delete(currentGroup);updateBatchSaveButton();
+  window.noticeVDS('Gagal menyimpan/menampilkan data: '+(e?.message||e));
+ }
 };
 window.saveAllDraftsOnly=async()=>{
  if(batchSaveBusy)return;
