@@ -1675,13 +1675,13 @@ if(audienceMode){renderAudience();document.title='Pengumuman Pemenang | Vihara D
 <script id="undian-vds-cloud-layer">
 (()=>{
 'use strict';
-const UNDIAN_SYNC_FIX_VERSION='2026-11-30-audience-isolation-v2';
+const UNDIAN_SYNC_FIX_VERSION='2026-12-07-v15.19-stale-publication-race-guard';
 const SB_URL='https://gmpedvbzmgrpwsgsyszj.supabase.co';
 const SB_KEY='sb_publishable_KGUwbiUBXU69OPMWn2Irgw_RnEc9Lqp';
 const audienceModeNow=new URLSearchParams(location.search).get('mode')==='audience';
 let token=localStorage.getItem('vds_access_token')||sessionStorage.getItem('vds_access_token')||'';
 let userId='',role='',undianPermissions={},cloudReady=false,cloudBusy=false,cloudClient=null,undianRealtimeChannel=null,undianRealtimeTimer=null,undianRealtimePending=false;
-let audiencePublicationPoll=null,audienceLastPayload='';
+let audiencePublicationPoll=null,audienceLastPayload='',audiencePublicationPollBusy=false,audienceAppliedVersion=0;
 let adminPublishBusy=0;
 function canUndian(key){return role==='admin'||undianPermissions[key]===true;}
 // The original page renderer lives outside this IIFE; expose the authenticated checker globally.
@@ -1868,6 +1868,12 @@ function setupUndianRealtime(){
 }
 function applyPublication(payload){
  if(!payload||typeof payload!=='object')payload={mode:'standby'};
+ // Ignore an older Realtime/poll response that was already in flight when a
+ // newer publication arrived. This prevents the first click being visually
+ // reverted to the previous/empty snapshot.
+ const incomingVersion=Number(payload.__vdsPublicationVersion||0);
+ if(audienceAppliedVersion>0&&incomingVersion<audienceAppliedVersion)return;
+ if(incomingVersion>audienceAppliedVersion)audienceAppliedVersion=incomingVersion;
  // Data publikasi adalah snapshot terbatas untuk layar penonton.
  // Jangan pernah menulis snapshot ini ke STORE_KEY / PRIZE_KEY karena
  // kedua key tersebut adalah database lokal Admin yang dipakai bersama
@@ -1889,9 +1895,12 @@ function startAudiencePublicationPolling(){
  // Fallback realtime: memastikan layar penonton menerima publikasi pertama
  // meskipun event Realtime/storage Safari terlambat atau terlewat.
  audiencePublicationPoll=setInterval(async()=>{
-  if(document.visibilityState!=='visible')return;
+  if(document.visibilityState!=='visible'||audiencePublicationPollBusy)return;
+  // Never allow overlapping GETs: an older response must not arrive after a
+  // newer response and roll the audience screen backwards.
+  audiencePublicationPollBusy=true;
   try{
-   const rows=await request(api('undian_audience_publication','select=payload&id=eq.1&limit=1'),{headers:{Authorization:'Bearer '+SB_KEY}});
+   const rows=await request(api('undian_audience_publication','select=payload&id=eq.1&limit=1'),{headers:{Authorization:'Bearer '+SB_KEY,'Cache-Control':'no-cache'}});
    const payload=rows?.[0]?.payload;
    if(!payload)return;
    const snapshot=JSON.stringify(payload);
@@ -1900,6 +1909,7 @@ function startAudiencePublicationPolling(){
     applyPublication(payload);
    }
   }catch(e){console.warn('[Undian audience sync]',e);}
+  finally{audiencePublicationPollBusy=false;}
  },2000);
 }
 async function saveRowCloud(no,d){
@@ -2139,8 +2149,11 @@ window.publishAudience=async()=>{
 };
 $('clearWinner').onclick=()=>{if(confirm('Kosongkan data pemenang nomor ini?'))window.deleteUndianWinner(editingNo);};
 async function publish(payload){
- await request(api('undian_audience_publication','on_conflict=id'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:1,payload,updated_by:userId,updated_at:new Date().toISOString()})});
- localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(payload));
+ // Every publication carries a monotonic version. Audience clients discard
+ // stale poll/Realtime responses even if network delivery order is reversed.
+ const publication={...payload,__vdsPublicationVersion:Math.max(Date.now(),audienceAppliedVersion+1)};
+ await request(api('undian_audience_publication','on_conflict=id'),{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:1,payload:publication,updated_by:userId,updated_at:new Date().toISOString()})});
+ localStorage.setItem(AUDIENCE_STATE_KEY,JSON.stringify(publication));
  clearNoticeVDS();
  window.noticeVDS(payload.mode==='standby'?'Layar penonton berhasil diatur ke mode standby.':'Hasil undian berhasil ditampilkan ke layar penonton.',3200);
 }
