@@ -2810,7 +2810,9 @@ body.audience-mode>header,body.audience-mode>main,body.audience-mode>.modalback,
 #audienceScreen .audience-group-data-name.is-new-reveal,
 #audienceScreen .audience-group-data-coupon.is-new-reveal,
 #audienceScreen .audience-group-data-phone.is-new-reveal {
-  opacity: 0 !important;
+  /* FIX: opacity tidak boleh !important — deklarasi !important mengalahkan animasi,
+     sehingga baris pemenang baru tetap tak terlihat sampai tombol Tampilkan ditekan lagi. */
+  opacity: 0;
   animation: audienceTextReveal .55s ease-out 0s both !important;
   animation-delay: 0s !important;
 }
