@@ -1,0 +1,10 @@
+VDS UNDIAN 2026 - V15.12 HEADER NAMA PEMENANG + ALAMAT
+
+Perubahan:
+- Header kolom admin "NAMA PEMENANG" diganti menjadi "NAMA PEMENANG + ALAMAT".
+- Kolom input tetap sama persis; tidak ada input alamat baru.
+- Header layar penonton tidak diubah.
+- Tidak ada perubahan database, SQL, Supabase, atau fungsi penyimpanan.
+
+Deployment:
+Ganti undian/index.html di GitHub dengan file dari ZIP ini, commit, tunggu Vercel Ready, lalu refresh admin.

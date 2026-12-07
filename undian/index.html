@@ -1226,7 +1226,7 @@ body{font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-s
 <div id="adminNotice" class="notice hidden"></div>
 <div class="toolbar"><input id="search" class="field" placeholder="Cari nama barang, nomor kupon, atau pemenang…"><select id="group"><option value="">Semua kelompok</option></select><button class="btn gold hidden" id="publishGroupBtn" type="button">Tampilkan kelompok ke layar</button><div class="category-manage-bar" id="categoryManageBar"><button class="btn light" id="manageCategoriesBtn" type="button">＋ Kelola nama kelompok</button></div><button class="btn" id="reset">Reset filter</button></div>
 <div class="status" id="status">Menampilkan 120 dari 120 data</div>
-<div class="tablebox" id="tablebox"><table><thead id="tableHead"><tr><th>NO.</th><th>NAMA BARANG</th><th>NOMOR KUPON</th><th>NAMA PEMENANG</th><th>NO. HP</th><th class="adminCol hidden">STATUS / AKSI</th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div class="tablebox" id="tablebox"><table><thead id="tableHead"><tr><th>NO.</th><th>NAMA BARANG</th><th>NOMOR KUPON</th><th>NAMA PEMENANG + ALAMAT</th><th>NO. HP</th><th class="adminCol hidden">STATUS / AKSI</th></tr></thead><tbody id="tbody"></tbody></table></div>
 
 </section><div class="footer">Data hadiah bersumber dari sheet FINAL · DATA UNDIAN 2026.xlsx<br>Vihara Dharma Shanti – Tanjung Batu Kundur</div></main>
 <div class="modalback hidden" id="editModal"><div class="modal"><h2 id="editTitle">Input Pemenang</h2><p id="editPrize"></p><div class="prize-edit-grid"><div><label class="small" for="prizeNameInput">Nama barang</label><input id="prizeNameInput" class="field" type="text" autocomplete="off" placeholder="Nama barang"></div><div><label class="small" for="prizeGroupInput">Kategori</label><select id="prizeGroupInput" class="field"></select></div></div><label class="small">Nomor kupon (angka saja)</label><input id="couponInput" class="field" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{0,5}" autocomplete="off" placeholder="Nomor kupon (opsional, maks. 5 angka)"><label class="small">Nama pemenang (otomatis HURUF KAPITAL)</label><input id="winnerInput" class="field" type="text" autocomplete="name" placeholder="Nama lengkap pemenang"><label class="small">Nomor HP (angka saja, opsional)</label><input id="phoneInput" class="field" type="text" inputmode="numeric" maxlength="15" pattern="[0-9]{0,15}" autocomplete="tel" placeholder="Nomor HP (opsional, maks. 15 angka)"><div class="modal-actions"><button class="btn danger" id="clearWinner">Kosongkan</button><button class="btn light" id="cancelEdit">Batal</button><button class="btn" id="saveWinner">Simpan</button></div></div></div>
@@ -1278,7 +1278,7 @@ function render(){
  if(isAdmin)filtered.sort((a,b)=>b.no-a.no);
  $('tablebox').classList.toggle('admin-mode',isAdmin);
  $('tableHead').innerHTML=isAdmin
-  ?'<tr><th>NO.</th><th>NAMA BARANG</th><th>KATEGORI</th><th>NO. KUPON</th><th>NAMA PEMENANG</th><th>NO. HP</th><th>STATUS / AKSI</th></tr>'
+  ?'<tr><th>NO.</th><th>NAMA BARANG</th><th>KATEGORI</th><th>NO. KUPON</th><th>NAMA PEMENANG + ALAMAT</th><th>NO. HP</th><th>STATUS / AKSI</th></tr>'
   :'<tr><th>NO.</th><th>NAMA BARANG</th><th>NOMOR KUPON</th><th>NAMA PEMENANG</th><th>NO. HP</th><th class="adminCol hidden">STATUS / AKSI</th></tr>';
  let rows='';
  filtered.forEach(x=>{
