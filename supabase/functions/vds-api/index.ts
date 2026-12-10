@@ -221,7 +221,7 @@ Deno.serve(async (req) => {
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
       if (!row) throw new Error("Nomor transaksi tidak berhasil dialokasikan.");
-      return reply({ ok: true, bidNo: String(row.bid_no).padStart(2, "0"), invoice: String(row.invoice_no) });
+      return reply({ ok: true, bidNo: String(row.bid_no).padStart(site === "dana" ? 3 : 2, "0"), invoice: String(row.invoice_no) });
     }
 
     if (action === "get-sync-events") {
@@ -276,6 +276,54 @@ Deno.serve(async (req) => {
       });
       if (error) throw error;
       return reply({ ok: true, inventory: cleanInventory });
+    }
+
+    if (action === "admin-clear-testing-data") {
+      const site = normalizeSite(body);
+      if (site !== "bidding" && site !== "dana")
+        return reply({ error: "Website tidak valid." }, 400);
+      await requireSiteAccess(req, site);
+      const actor = await getActor(req);
+      if (String(actor.profile?.role || "").toLowerCase() !== "admin")
+        return reply({ error: "Hanya Admin yang dapat membersihkan data testing." }, 403);
+
+      const { data: current, error: readError } = await adminDb.from("app_state")
+        .select("payload").eq("site", site).maybeSingle();
+      if (readError) throw readError;
+      if (!current?.payload || typeof current.payload !== "object")
+        return reply({ error: "Data website tidak ditemukan; penghapusan dibatalkan." }, 404);
+
+      const payload: Record<string, any> = { ...current.payload };
+      payload.transactions = [];
+      payload.history = [];
+      if (Array.isArray(payload.items)) {
+        const prices = Array.isArray(payload.prices) ? payload.prices : [];
+        const priceByNo = new Map(prices.map((p: any) => [String(p.no), p]));
+        payload.items = payload.items.map((item: any) => {
+          const master: any = priceByNo.get(String(item?.no));
+          const stock = Number(master?.stock ?? item?.stock ?? 0);
+          return { ...item, bid: 0, remain: stock, sum: 0, return: null };
+        });
+      }
+
+      const resetAt = new Date().toISOString();
+      payload._testing_reset_at = resetAt;
+      const { error: saveError } = await adminDb.from("app_state").upsert({
+        site, payload, updated_by: actor.user.id, updated_at: resetAt
+      }, { onConflict: "site" });
+      if (saveError) throw saveError;
+
+      const { error: eventsDeleteError } = await adminDb.from("vds_sync_events")
+        .delete().eq("site", site);
+      if (eventsDeleteError) throw eventsDeleteError;
+
+      const { error: counterError } = await adminDb.from("vds_number_counters").upsert([
+        { site, counter_type: "bid", last_value: 0, updated_at: resetAt },
+        { site, counter_type: "invoice", last_value: 0, updated_at: resetAt }
+      ], { onConflict: "site,counter_type" });
+      if (counterError) throw counterError;
+
+      return reply({ ok: true, site, transactions: 0, history: 0, reset_at: resetAt });
     }
 
     if (action === "admin-clear-all-operational-data") {
