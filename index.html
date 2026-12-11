@@ -1711,13 +1711,86 @@ function fitDanaItem(){
   const layout=invoiceLayoutCopies[root.dataset.copyIndex]||invoiceLayout;
   Object.entries(classes).forEach(([k,cls])=>{
    const el=root.querySelector(cls),v=layout[k];if(!el||!v)return;
-   el.style.setProperty('font-size',(Number(v.size)||15)/6+'cqw','important');
+   // cqw is used only for on-screen preview. Print dimensions are assigned in mm
+   // by prepareDanaInvoicePrint() so different browser engines use the same scale.
+   if(!window.matchMedia||!window.matchMedia('print').matches)
+    el.style.setProperty('font-size',(Number(v.size)||15)/6+'cqw','important');
   });
   const el=root.querySelector('.invitem.vds-multi');if(!el||!root.clientWidth)return;
   el.style.setProperty('width',layout.item.width+'%','important');
-  if(el.scrollWidth>el.clientWidth)el.style.setProperty('width',((el.scrollWidth+4)/root.clientWidth*100)+'%','important');
+  if((!window.matchMedia||!window.matchMedia('print').matches)&&el.scrollWidth>el.clientWidth)
+   el.style.setProperty('width',((el.scrollWidth+4)/root.clientWidth*100)+'%','important');
  });
 }
+// Dana Paramita: normalize the print canvas and native form controls before the
+// browser creates its print snapshot. This avoids OS/browser-dependent textarea
+// metrics and unsupported cqw units changing the position of every later field.
+function prepareDanaInvoicePrint(){
+ if(currentSite!=='dana')return;
+ const page=document.querySelector('#app #content[data-page="invoice"] .invoice-paper');
+ const set=document.querySelector('#app #content[data-page="invoice"] .invoice-set');
+ const copy=document.querySelector('#app #content[data-page="invoice"] .invoice-copy-wide');
+ if(page){page.style.setProperty('box-sizing','border-box','important');page.style.setProperty('width','210mm','important');page.style.setProperty('height','auto','important');page.style.setProperty('padding','6mm 7mm','important');page.style.setProperty('margin','0','important');page.style.setProperty('overflow','visible','important');}
+ if(set){set.style.setProperty('display','block','important');set.style.setProperty('width','196mm','important');set.style.setProperty('height','auto','important');set.style.setProperty('gap','0','important');}
+ if(copy){copy.style.setProperty('display','block','important');copy.style.setProperty('box-sizing','border-box','important');copy.style.setProperty('width','196mm','important');copy.style.setProperty('height','126.95mm','important');copy.style.setProperty('margin','0','important');copy.style.setProperty('overflow','hidden','important');}
+ const classes={bidder:'.invbidder',amount:'.invamount',item:'.invitem',no:'.invno',cashier:'.invcashier'};
+ document.querySelectorAll('.invoice[data-copy-index]').forEach(root=>{
+  const layout=invoiceLayoutCopies[root.dataset.copyIndex]||invoiceLayout;
+  root.style.setProperty('position','relative','important');
+  root.style.setProperty('display','block','important');
+  root.style.setProperty('box-sizing','border-box','important');
+  root.style.setProperty('container-type','normal','important');
+  root.style.setProperty('width','196mm','important');
+  root.style.setProperty('min-width','196mm','important');
+  root.style.setProperty('max-width','196mm','important');
+  root.style.setProperty('height','126.95mm','important');
+  root.style.setProperty('min-height','126.95mm','important');
+  root.style.setProperty('max-height','126.95mm','important');
+  root.style.setProperty('overflow','hidden','important');
+  Object.entries(classes).forEach(([key,selector])=>{
+   const el=root.querySelector(selector),v=layout[key];if(!el||!v)return;
+   const size=Math.max(1,Number(v.size)||15);
+   const fontMm=(size*196/600).toFixed(3)+'mm';
+   el.style.setProperty('position','absolute','important');
+   el.style.setProperty('left',(Number(v.left)||0)+'%','important');
+   el.style.setProperty('top',(Number(v.top)||0)+'%','important');
+   el.style.setProperty('width',(Number(v.width)||10)+'%','important');
+   el.style.setProperty('font-size',fontMm,'important');
+   el.style.setProperty('line-height','1.12','important');
+   el.style.setProperty('font-family','Arial, Helvetica, sans-serif','important');
+   el.style.setProperty('font-weight',key==='bidder'?'700':'600','important');
+   el.style.setProperty('box-sizing','border-box','important');
+   el.style.setProperty('padding','0','important');
+   el.style.setProperty('margin','0','important');
+   el.style.setProperty('border','0','important');
+   el.style.setProperty('border-radius','0','important');
+   el.style.setProperty('background','transparent','important');
+   el.style.setProperty('box-shadow','none','important');
+   el.style.setProperty('appearance','none','important');
+   el.style.setProperty('-webkit-appearance','none','important');
+   el.style.setProperty('resize','none','important');
+   el.style.setProperty('outline','none','important');
+   if(key==='item'){
+    const n=Math.max(1,String(el.value||el.textContent||'').split('\\n').length);
+    el.style.setProperty('height',(n*size*196/600*1.12).toFixed(3)+'mm','important');
+    el.style.setProperty('min-height',(n*size*196/600*1.12).toFixed(3)+'mm','important');
+    el.style.setProperty('max-height',(n*size*196/600*1.12).toFixed(3)+'mm','important');
+    el.style.setProperty('white-space','pre','important');
+    el.style.setProperty('overflow','hidden','important');
+    el.style.setProperty('overflow-wrap','normal','important');
+    el.style.setProperty('word-break','normal','important');
+    el.style.setProperty('vertical-align','top','important');
+   }else{
+    el.style.setProperty('height',(size*196/600*1.3).toFixed(3)+'mm','important');
+    el.style.setProperty('white-space','nowrap','important');
+    el.style.setProperty('overflow','visible','important');
+   }
+   el.style.setProperty('color',v.color||'#111111','important');
+  });
+ });
+}
+window.addEventListener('beforeprint',prepareDanaInvoicePrint);
+window.addEventListener('afterprint',()=>{if(currentSite==='dana')fitDanaItem();});
 function recalculateCatalogProgressFromTransactions(){
  if(!Array.isArray(state.prices))state.prices=[];
  if(!Array.isArray(state.items))state.items=[];
