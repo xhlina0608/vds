@@ -1,0 +1,17 @@
+VDS Dana Paramita - Fix isDana temporal dead zone
+=================================================
+Penyebab:
+transactionForm() menggunakan isDana di template HTML sebelum const isDana
+dideklarasikan. Browser melempar ReferenceError: Cannot access lexical
+declaration 'isDana' before initialization.
+
+Perbaikan:
+- isDana dideklarasikan di awal transactionForm(), sebelum cabang Dana Paramita.
+- Deklarasi const isDana yang terlambat dihapus.
+- index.html root dan website-root/index.html sama-sama diperbaiki.
+- Fitur multi-barang tetap dipertahankan.
+
+Upload:
+Gunakan VDS-DANA-MULTI-ITEM/index.html untuk root repository.
+Jika root deployment repository adalah website-root, gunakan file di folder
+VDS-DANA-MULTI-ITEM/website-root/index.html.
