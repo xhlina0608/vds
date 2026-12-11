@@ -1,1 +1,7 @@
-Upload index.html ini ke root repository GitHub untuk Dana Paramita. Versi ini mengembalikan transaksi satu barang per nota dan background nota default lama dari sumber sebelum fitur multi-item. Setelah deploy, jika browser masih menampilkan background tersimpan sebelumnya, gunakan tombol Reset BG pada pengaturan nota atau hapus background tersimpan untuk Dana Paramita.
+PEMULIHAN DANA PARAMITA
+- Versi sebelum fitur Tambah Barang (1 transaksi = 1 jenis barang).
+- Background nota Dana Paramita menggunakan gambar terbaru yang diberikan.
+- Area gambar dipotong ke rasio kanvas nota lama 2048 x 872 agar tidak terdistorsi.
+- Upload index.html ke root repository GitHub, lalu tunggu Vercel deploy.
+- Setelah deploy, buka desain nota dan klik Reset BG jika browser masih menyimpan background lama di localStorage.
+- Bidding tidak diubah.
