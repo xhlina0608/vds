@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
       if (error) throw error;
       const row = Array.isArray(data) ? data[0] : data;
       if (!row) throw new Error("Nomor transaksi tidak berhasil dialokasikan.");
-      return reply({ ok: true, bidNo: String(row.bid_no).padStart(2, "0"), invoice: String(row.invoice_no) });
+      return reply({ ok: true, bidNo: String(row.bid_no).padStart(site === "dana" ? 3 : 2, "0"), invoice: String(row.invoice_no) });
     }
 
     if (action === "get-sync-events") {
