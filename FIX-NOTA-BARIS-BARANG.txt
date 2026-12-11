@@ -1,0 +1,12 @@
+VDS Dana Paramita - Nota multi-barang baris per barang
+===================================================
+- Hilangkan nomor urut katalog barang dari rincian nota.
+- Satu jenis barang ditampilkan pada satu baris: - NAMA BARANG × QTY.
+- Mengambil nama dan jumlah dari data items[] transaksi.
+- Untuk data lama, nomor katalog dihapus dan pemisah titik koma diubah menjadi baris baru.
+- Tinggi area rincian otomatis menyesuaikan jumlah baris.
+- Diterapkan pada index.html root dan website-root/index.html.
+
+Contoh:
+- BERAS 10KG × 1
+- MINYAK 5LITER × 1
