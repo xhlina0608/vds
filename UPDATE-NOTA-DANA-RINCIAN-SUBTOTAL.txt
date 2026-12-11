@@ -1,0 +1,24 @@
+UPDATE NOTA DANA PARAMITA - RINCIAN HARGA DAN SUBTOTAL
+========================================================
+
+Perubahan:
+- Bagian 福物 tetap menampilkan total seluruh nota satu kali.
+- Bagian 款项 menampilkan rincian setiap barang pada baris terpisah.
+- Format tiap baris: NAMA BARANG HARGA SATUAN × QTY = SUBTOTAL.
+  Contoh: BERAS 10 KG Rp 160.000 × 2 = Rp 320.000
+- Tidak menambahkan total nota kedua di bagian rincian.
+- Nomor urut barang tidak ditampilkan.
+- Desain/background nota lama dipertahankan.
+- Perubahan hanya berlaku untuk nota Dana Paramita; Bidding tidak diubah.
+
+File yang diperbarui:
+- index.html
+- website-root/index.html
+
+Upload:
+Ganti file index.html yang menjadi root deployment GitHub/Vercel dengan versi
+yang sesuai dari folder VDS-DANA-MULTI-ITEM.
+
+Validasi:
+- JavaScript inline diperiksa dengan node --check.
+- ZIP dibuat dari proyek multi-barang terbaru dan integritas arsip diperiksa.
