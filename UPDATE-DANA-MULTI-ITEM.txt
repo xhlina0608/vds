@@ -1,0 +1,13 @@
+UPDATE DANA PARAMITA - MULTI ITEM DALAM SATU NOTA
+
+Perubahan:
+- Dana Paramita mendukung beberapa jenis barang dalam satu nota.
+- Satu pelanggan, satu ORDER NO, satu nomor faktur, satu tanggal, dan satu metode pembayaran untuk total gabungan.
+- Harga tiap barang mengikuti Daftar Harga & Item.
+- Subtotal per baris dan total nota dihitung otomatis.
+- Data item disimpan pada properti items; transaksi lama satu barang tetap didukung.
+- Perhitungan stok tiap barang menghitung seluruh baris item.
+- Form transaksi Bidding tidak diubah.
+
+Upload seluruh isi folder ini ke root repository GitHub, lalu deploy ulang Vercel.
+Deploy ulang Supabase Edge Function hanya jika perubahan server memang ada; update ini hanya mengubah frontend dan data disimpan pada payload transaksi yang sudah didukung API.
