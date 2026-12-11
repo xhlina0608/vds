@@ -1,0 +1,9 @@
+PERBAIKAN PREVIEW NOTA DANA PARAMITA
+
+1. Ganti file index.html di root repository GitHub dengan index.html dari ZIP ini.
+2. Commit perubahan dan tunggu Vercel selesai deploy.
+3. Buka Dana Paramita > Nota / Invoice lalu refresh paksa (Mac: Command+Shift+R, Windows: Ctrl+F5).
+
+Perubahan hanya pada kanvas preview nota Dana Paramita: kanvas dibuat landscape mengikuti rasio background 2048:872, tanpa ruang putih A4 di bawahnya. Semua kolom nota, termasuk nominal biru, berada di atas background. Aturan cetak fisik yang sudah ada dipertahankan. Fitur transaksi tetap single-item. Bidding tidak diubah.
+
+Catatan: pemeriksaan sintaks JavaScript berhasil. Hasil cetak fisik tetap perlu dites setelah deploy.

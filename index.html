@@ -3610,4 +3610,49 @@ Promise.resolve().then(()=>vdsRestoreRememberedSession());
 })();
 </script>
 
+
+<style id="vds-dana-invoice-preview-canvas-fix">
+/* Dana Paramita: keep the whole receipt canvas landscape so every editable field,
+   including the blue total amount, stays layered over the supplied background. */
+@media screen {
+  body.site-dana #app #content[data-page="invoice"] .invoice-paper {
+    box-sizing:border-box!important;
+    width:min(100%,794px)!important;
+    max-width:794px!important;
+    height:auto!important;
+    min-height:0!important;
+    aspect-ratio:2048 / 872!important;
+    padding:0!important;
+    margin:0 auto 22px!important;
+    overflow:visible!important;
+  }
+  body.site-dana #app #content[data-page="invoice"] .invoice-set-single,
+  body.site-dana #app #content[data-page="invoice"] .invoice-copy-wide {
+    display:block!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:0!important;
+  }
+  body.site-dana #app #content[data-page="invoice"] .invoice-copy-wide .invoice {
+    display:block!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    height:auto!important;
+    aspect-ratio:2048 / 872!important;
+    margin:0!important;
+    overflow:hidden!important;
+    position:relative!important;
+  }
+  body.site-dana #app #content[data-page="invoice"] .invoice img {
+    z-index:0!important;
+    display:block!important;
+  }
+  body.site-dana #app #content[data-page="invoice"] .invoice .invfield {
+    z-index:2!important;
+  }
+}
+</style>
+
 </body></html>
