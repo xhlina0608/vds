@@ -1386,6 +1386,8 @@ html,body{height:100%;overflow:hidden!important}
   }
 }
 </style>
+<style id="vds-invoice-scroll-fix">@media screen and (min-width:701px){#app.layout>main>#content[data-page="invoice"]{overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch}}@media screen and (max-width:700px){#app.layout>main>#content[data-page="invoice"],#app #content[data-page="invoice"] #invoicePreview{overflow:visible!important;overscroll-behavior:auto!important}}</style>
+
 
 <style id="vds-mobile-portrait-v7">
 /* VDS MOBILE PORTRAIT V7 — authoritative final override.
@@ -1698,15 +1700,13 @@ function readDanaRows(){
  });
  return {lines,invalid,total:lines.reduce((n,l)=>n+l.total,0)};
 }
-// Rincian 3 barang atau lebih diperkecil agar tidak menimpa baris tanda tangan.
+// Ukuran huruf rincian selalu mengikuti kontrol Font. Kotak melebar bila teks lebih panjang dari Lebar.
 function fitDanaItem(){
  document.querySelectorAll('.invoice .invitem.vds-multi').forEach(el=>{
   const root=el.closest('.invoice'),v=(invoiceLayoutCopies[root.dataset.copyIndex]||invoiceLayout).item;
-  const n=Number(el.style.getPropertyValue('--n'))||2,h=root.clientWidth*83.47/196;
-  let size=Number(v.size)||15;
-  if(n>2&&h)size=Math.min(size,Math.max(7,h*(75-Number(v.top))/100/(n*1.12)));
-  el.style.setProperty('font-size',size+'px','important');
-  while(size>7&&el.clientWidth&&el.scrollWidth>el.clientWidth+1){size-=0.5;el.style.setProperty('font-size',size+'px','important')}
+  el.style.setProperty('font-size',(Number(v.size)||15)+'px','important');
+  el.style.setProperty('width',(Number(v.width)||43)+'%','important');
+  if(el.clientWidth&&el.scrollWidth>el.clientWidth)el.style.setProperty('width',(el.scrollWidth+4)+'px','important');
  });
 }
 function recalculateCatalogProgressFromTransactions(){
