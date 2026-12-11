@@ -1596,7 +1596,41 @@ input[type=checkbox],input[type=radio]{accent-color:var(--ac)}
 }
 }
 
-</style></head><body>
+</style>
+<style id="vds-bidding-invoice-page-scroll-fix">
+/* Bidding invoice: scroll the content area so all invoice copies remain reachable.
+   Keep the sidebar and top header fixed; do not alter invoice dimensions or print rules. */
+@media screen {
+  #app.layout > main > #content[data-page="invoice"] {
+    display:block !important;
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    height:auto !important;
+    max-height:none !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    overscroll-behavior-y:contain !important;
+    -webkit-overflow-scrolling:touch !important;
+    scrollbar-gutter:stable;
+  }
+  #app #content[data-page="invoice"] > .printpanel {
+    display:block !important;
+    flex:0 0 auto !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    overflow:visible !important;
+  }
+  #app #content[data-page="invoice"] #invoicePreview {
+    display:block !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    overflow:visible !important;
+  }
+}
+</style>
+</head><body>
 <div id="login" class="login"><div class="loginbox"><h1>SIAKANG VDS</h1><p>Masuk ke website</p>
 <div class="field"><label>Username</label><input id="loginName" placeholder="Masukkan username" autocomplete="username" onkeydown="if(event.key==='Enter')login()"></div><div class="field" style="margin-top:14px"><label>Password</label><input id="loginPass" type="password" placeholder="Masukkan password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"></div>
 <div id="loginError" style="display:none;color:#b91c1c;background:#fff1f1;border:1px solid #ffd9d9;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px"></div><button class="primary" style="width:100%;margin-top:20px" onclick="login()">MASUK</button><div class="note" style="margin-top:14px">Gunakan username dan password yang diberikan Admin.</div></div></div>

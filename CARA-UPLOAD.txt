@@ -1,5 +1,10 @@
-1. Upload index.html dari paket ini ke root repository GitHub (replace file lama).
-2. Deploy ulang Supabase Edge Function vds-api memakai file supabase/functions/vds-api/index.ts dari paket ini.
-3. Tidak perlu SQL migration.
-4. Tunggu deploy Vercel dan Edge Function selesai, lalu hard refresh (Ctrl+Shift+R).
-Baca README.txt untuk catatan snapshot stok lama dan langkah pengujian.
+PATCH SCROLL NOTA / INVOICE BIDDING
+
+ZIP ini hanya berisi 1 file website dan petunjuk.
+1. Buka repository GitHub VDS.
+2. Buka index.html yang berada di folder utama repository (root).
+3. Ganti seluruh isi/file index.html lama dengan index.html dari ZIP ini.
+4. Commit perubahan dan tunggu Vercel selesai deploy.
+
+Jangan hapus folder undian atau file website lain.
+Perubahan hanya memperbaiki scroll halaman Nota / Invoice. Tidak mengubah desain atau fungsi print.
