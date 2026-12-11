@@ -1,0 +1,8 @@
+RESTORE DANA PARAMITA - KEMBALI KE FORM SATU BARANG
+
+File: index.html
+Ganti file index.html di root repository GitHub dengan file ini, lalu commit dan tunggu Vercel deploy.
+
+Versi ini mengembalikan form Dana Paramita ke satu jenis barang per transaksi/nota. Form Bidding tetap seperti versi sumber sebelum fitur multi-item.
+
+Sumber: vds-main-3.zip yang diunggah sebelumnya, sebelum penambahan fitur multi-item.
