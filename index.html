@@ -2275,7 +2275,38 @@ async function saveSharedInventoryAdmin(next){
 function transactionSortValue(value){const digits=String(value??'').replace(/[^0-9]/g,'');return digits?Number(digits):Number.MAX_SAFE_INTEGER;}
 function sortedTransactionsByOrder(rows=state.transactions){return [...(rows||[])].sort((a,b)=>{const ai=transactionSortValue(a.invoice),bi=transactionSortValue(b.invoice);if(ai!==bi)return bi-ai;const an=transactionSortValue(a.bidNo),bn=transactionSortValue(b.bidNo);if(an!==bn)return bn-an;return String(b.createdAt||'').localeCompare(String(a.createdAt||''));});}
 function transactionTable(rows){if(!rows.length)return '<div class="empty">Belum ada transaksi. Klik Tambah Transaksi untuk mulai.</div>';const isDana=currentSite==='dana';return `<div class="tablewrap transaction-tablewrap"><table><thead><tr><th>No. Nota</th><th>${isDana?'ORDER NO':'BID NO'}</th><th>Nama Barang</th><th>${isDana?'Nama Donatur':'Bidder'}</th><th>Nominal</th><th>Qty</th><th>${isDana?'Total Nominal':'Total'}</th>${isDana?'<th>Uang Lebih</th><th>Total Uang Diterima</th>':''}<th>Petugas</th><th>Pembayaran</th><th>Aksi</th></tr></thead><tbody>${rows.map(t=>{const overpay=Math.max(0,Number(t.overpay||0));const received=Number(t.paidAmount??(Number(t.total||0)+overpay));return `<tr><td>${esc(t.invoice)}</td><td>${esc(t.bidNo)}</td><td>${esc(t.itemName)}</td><td>${esc(t.bidder)}</td><td>${money(t.price)}</td><td>${Number(t.qty||1)}</td><td><b>${money(t.total)}</b></td>${isDana?`<td>${money(overpay)}</td><td><b>${money(received)}</b></td>`:''}<td>${esc(t.staff||'-')}</td><td><span class="pill ${t.payment?'paid':'unpaid'}">${t.payment||'BELUM BAYAR'}</span></td><td><button class="soft" onclick="editTransaction('${esc(t.id)}')">Edit</button> <button class="soft" onclick="openInvoice('${esc(t.id)}')">Nota</button></td></tr>`}).join('')}</tbody></table></div>`}
-function transactionsPage(){return `<div class="panel transaction-panel"><div class="panelhead"><h3>${currentSite==='dana'?'Live Laporan Dana':'Live Bidding'}</h3><button class="primary" onclick="transactionForm()">+ Tambah Transaksi</button></div>${transactionTable(sortedTransactionsByOrder())}</div>`}
+let liveReportFilters={status:'all',method:'all',from:'',to:''};
+function setLiveReportFilter(key,value){liveReportFilters[key]=value;render();}
+function resetLiveReportFilters(){liveReportFilters={status:'all',method:'all',from:'',to:''};render();}
+function filterLiveReportTransactions(rows){
+ const f=liveReportFilters;
+ return rows.filter(t=>{
+  const method=String(t.payment||'').trim().toUpperCase();
+  const isPaid=!!method;
+  if(f.status==='unpaid'&&isPaid)return false;
+  if(f.status==='paid'&&!isPaid)return false;
+  if(f.method!=='all'&&method!==f.method)return false;
+  const rawDate=String(t.date||t.createdAt||'').slice(0,10);
+  if(f.from&&(!rawDate||rawDate<f.from))return false;
+  if(f.to&&(!rawDate||rawDate>f.to))return false;
+  return true;
+ });
+}
+function transactionsPage(){
+ const allRows=sortedTransactionsByOrder();
+ if(currentSite!=='dana')return `<div class="panel transaction-panel"><div class="panelhead"><h3>Live Bidding</h3><button class="primary" onclick="transactionForm()">+ Tambah Transaksi</button></div>${transactionTable(allRows)}</div>`;
+ const rows=filterLiveReportTransactions(allRows);
+ const f=liveReportFilters;
+ return `<div class="panel transaction-panel"><div class="panelhead"><h3>Live Laporan Dana</h3><button class="primary" onclick="transactionForm()">+ Tambah Transaksi</button></div>
+ <div class="toolbar" style="display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:12px 0 16px">
+  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Status Pembayaran<select style="min-width:155px" onchange="setLiveReportFilter('status',this.value)"><option value="all" ${f.status==='all'?'selected':''}>Semua Status</option><option value="unpaid" ${f.status==='unpaid'?'selected':''}>Belum Bayar</option><option value="paid" ${f.status==='paid'?'selected':''}>Sudah Bayar</option></select></label>
+  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Metode Pembayaran<select style="min-width:155px" onchange="setLiveReportFilter('method',this.value)"><option value="all" ${f.method==='all'?'selected':''}>Semua Metode</option><option value="CASH" ${f.method==='CASH'?'selected':''}>CASH</option><option value="QRIS" ${f.method==='QRIS'?'selected':''}>QRIS</option><option value="TRANSFER" ${f.method==='TRANSFER'?'selected':''}>TRANSFER</option></select></label>
+  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Dari Tanggal<input type="date" value="${f.from}" onchange="setLiveReportFilter('from',this.value)" style="min-width:150px"></label>
+  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Sampai Tanggal<input type="date" value="${f.to}" onchange="setLiveReportFilter('to',this.value)" style="min-width:150px"></label>
+  <button class="soft" onclick="resetLiveReportFilters()">Reset Filter</button>
+  <span style="font-size:12px;color:var(--muted);align-self:center">Menampilkan ${rows.length} dari ${allRows.length} transaksi</span>
+ </div>${transactionTable(rows)}</div>`;
+}
 
 
 function saveInvoiceEdits(){if(!isAdmin()){alert('Hanya Admin yang dapat mengedit atau menyimpan perubahan nota.');return}if(!requirePermission('invoice'))return;if(!selectedInvoice){alert('Pilih transaksi terlebih dahulu.');return}const t=state.transactions.find(x=>x.id===selectedInvoice);if(!t)return;persist();saveInvoiceLayout();try{localStorage.setItem(siteBgKey(),invoiceBackground)}catch(e){}t.invoiceSavedAt=new Date().toISOString();t.invoiceSavedBy=currentUser;t.updatedAt=new Date().toISOString();persist();state.history=state.history||[];const h={id:crypto.randomUUID(),action:'SAVE INVOICE',timestamp:new Date().toISOString(),user:currentUser,invoice:t.invoice,bidNo:t.bidNo,itemName:t.itemName,bidder:t.bidder,price:t.price,qty:t.qty,total:t.total,payment:t.payment||'',note:'Nota disimpan melalui sinkronisasi cloud VDS'};state.history.push(h);persist();vdsPublishTransactionUpdate(t,h);const note=document.querySelector('.printpanel .note');if(note)note.textContent='Perubahan nota disimpan; data utama tersinkron ke cloud.';alert('Perubahan nota berhasil disimpan.');}
