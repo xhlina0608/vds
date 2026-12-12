@@ -1,17 +1,14 @@
-PERBAIKAN FORM TAMBAH BARANG - BIDDING
+VDS DANA PARAMITA - KOLOM UANG LEBIH
 
-ISI ZIP:
-1-VERCEL/index.html
-  File frontend final. Ganti file website yang digunakan Vercel/GitHub sesuai alur deploy project.
+File yang diganti di GitHub:
+- index.html (file index.html di root repository)
 
-2-SUPABASE/index.ts
-  Edge Function vds-api. Disertakan sebagai referensi/kelengkapan; tidak ada perubahan backend pada update ini dan tidak perlu di-deploy ulang jika backend sudah sama dengan versi sebelumnya.
+Perubahan:
+- Khusus halaman Live Laporan Dana saat website Dana Paramita dipilih.
+- Menampilkan kolom Total Nominal, Uang Lebih, dan Total Uang Diterima.
+- Uang Lebih memakai data overpay yang sudah disimpan pada transaksi.
+- Total Uang Diterima memakai paidAmount (atau fallback total + overpay).
+- Website Bidding tidak diubah tampilannya.
+- Tidak mengubah nota/invoice, stok, nomor transaksi, atau rumus rekap yang sudah ada.
 
-PERUBAHAN:
-- Kolom Harga Daftar disembunyikan pada form Tambah Barang website BIDDING.
-- Kolom Harga Daftar tetap tampil pada website DANA PARAMITA.
-- Pilihan barang, Jumlah Masuk, dan Keterangan tetap dipertahankan.
-- Tidak mengubah harga di Daftar Harga & Item maupun data stok.
-
-Catatan:
-ZIP ini hanya berisi file deploy utama tanpa salinan index.html/index.ts duplikat dan tanpa file percobaan.
+Contoh: total nominal Rp288.000 + uang lebih Rp12.000 = total uang diterima Rp300.000.
