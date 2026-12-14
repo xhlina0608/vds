@@ -2292,7 +2292,7 @@ function transactionTable(rows){
  return `<div class="tablewrap transaction-tablewrap"><table><thead><tr><th>No. Nota</th><th>${isDana?'ORDER NO':'BID NO'}</th><th>Nama Barang</th><th>${isDana?'Nama Donatur':'Bidder'}</th><th>Nominal</th><th>Qty</th><th>${isDana?'Total Nominal':'Total'}</th>${isDana?'<th>Uang Lebih</th><th>Total Uang Diterima</th>':''}<th>Petugas</th><th>Pembayaran</th><th>Aksi</th></tr></thead><tbody>${rows.map(t=>{
  const cancelled=!!(t.cancelledAt||t.cancelled===true),overpay=Math.max(0,Number(t.overpay||0)),received=Number(t.paidAmount??(Number(t.total||0)+overpay));
  const statusLabel=cancelled?'DIBATALKAN':(t.payment||'BELUM BAYAR');
- return `<tr${cancelled?' style="opacity:.62;background:#fff7f7"':''}><td>${esc(t.invoice)}</td><td>${esc(t.bidNo)}</td><td>${esc(t.itemName)}</td><td>${esc(t.bidder)}</td><td>${money(t.price)}</td><td>${Number(t.qty||1)}</td><td><b>${money(t.total)}</b></td>${isDana?`<td>${money(overpay)}</td><td><b>${money(received)}</b></td>`:''}<td>${esc(t.staff||'-')}</td><td><span class="pill ${cancelled?'unpaid':(t.payment?'paid':'unpaid')}">${statusLabel}</span></td><td>${cancelled?`<button class="soft" onclick="openInvoice('${esc(t.id)}')">Nota</button>`:`<button class="soft" onclick="editTransaction('${esc(t.id)}')">Edit</button> <button class="soft" onclick="openInvoice('${esc(t.id)}')">Nota</button>${isDana&&admin?` <button class="danger" onclick="cancelDanaTransaction('${esc(t.id)}')">Cancel</button>`:''}`}</td></tr>`;
+ return `<tr${cancelled?' style="opacity:.62;background:#fff7f7"':''}><td>${esc(t.invoice)}</td><td>${esc(t.bidNo)}</td><td>${esc(t.itemName)}</td><td>${esc(t.bidder)}</td><td>${money(t.price)}</td><td>${Number(t.qty||1)}</td><td><b>${money(t.total)}</b></td>${isDana?`<td>${money(overpay)}</td><td><b>${money(received)}</b></td>`:''}<td>${esc(t.staff||'-')}</td><td><span class="pill ${cancelled?'unpaid':(t.payment?'paid':'unpaid')}">${statusLabel}</span></td><td>${cancelled?`<button class="soft" onclick="openInvoice('${esc(t.id)}')">Nota</button>`:`<button class="soft" onclick="editTransaction('${esc(t.id)}')">Edit</button> <button class="soft" onclick="openInvoice('${esc(t.id)}')">Nota</button>${isDana&&admin?`${t.foundationUsed?` <span class="pill" style="background:#e0f2fe;color:#075985">Dipakai Yayasan</span>`:` <button class="soft" onclick="markDanaFoundationUsed('${esc(t.id)}')">Dipakai Yayasan</button>`} <button class="danger" onclick="cancelDanaTransaction('${esc(t.id)}')">Cancel</button>`:''}`}</td></tr>`;
  }).join('')}</tbody></table></div>`;
 }
 let liveReportFilters={status:'all',method:'all',from:'',to:''};
@@ -2303,7 +2303,9 @@ function filterLiveReportTransactions(rows){
  return rows.filter(t=>{
   const cancelled=!!(t.cancelledAt||t.cancelled===true);
   if(f.status==='cancelled'&&!cancelled)return false;
+  if(f.status==='foundation'&&!t.foundationUsed)return false;
   if(f.status!=='cancelled'&&cancelled)return false;
+  if(f.status!=='foundation'&&t.foundationUsed)return false;
   const method=String(t.payment||'').trim().toUpperCase(),isPaid=!!method;
   if(f.status==='unpaid'&&isPaid)return false;
   if(f.status==='paid'&&!isPaid)return false;
@@ -2330,13 +2332,27 @@ async function cancelDanaTransaction(id){
  try{await vdsPublishTransactionUpdate(tx,hist);vdsSyncNote('Transaksi berhasil dibatalkan dan disinkronkan');}
  catch(e){console.error(e);alert('Transaksi dibatalkan di perangkat ini, tetapi sinkronisasi cloud perlu diperiksa: '+(e.message||e));}
 }
+async function markDanaFoundationUsed(id){
+ if(currentSite!=='dana'||!isAdmin()){alert('Hanya Admin Dana Paramita yang dapat memilih Dipakai Yayasan.');return;}
+ const tx=(state.transactions||[]).find(x=>String(x.id)===String(id));
+ if(!tx||tx.cancelledAt||tx.cancelled===true||tx.foundationUsed){alert('Transaksi tidak tersedia atau sudah diproses.');return;}
+ if(!confirm('Tandai transaksi No. Nota '+tx.invoice+' sebagai DIPAKAI YAYASAN?\n\nStok barang tetap berkurang. Nilai transaksi tidak dihitung sebagai pemasukan atau saldo, tetapi transaksi tetap masuk laporan ekspor.'))return;
+ const now=new Date().toISOString();
+ tx.foundationUsed=true;tx.foundationUsedAt=now;tx.foundationUsedBy=currentUser||'Admin';
+ tx.previousPayment=tx.payment||'';tx.payment='DIPAKAI YAYASAN';tx.paidAmount=0;tx.overpay=0;tx.updatedAt=now;
+ state.history=Array.isArray(state.history)?state.history:[];
+ const hist={id:crypto.randomUUID(),action:'DIPAKAI YAYASAN',timestamp:now,user:currentUser||'Admin',invoice:tx.invoice,bidNo:tx.bidNo,itemName:tx.itemName,bidder:tx.bidder,price:tx.price,qty:tx.qty,total:tx.total,payment:'DIPAKAI YAYASAN',note:'Transaksi ditandai Dipakai Yayasan; stok tetap berkurang dan nilai tidak dihitung sebagai pemasukan.'};
+ state.history.push(hist);persist();render();
+ try{await vdsPublishTransactionUpdate(tx,hist);vdsSyncNote('Transaksi Dipakai Yayasan berhasil disinkronkan');}
+ catch(e){console.error(e);alert('Status tersimpan di perangkat ini, tetapi sinkronisasi cloud perlu diperiksa: '+(e.message||e));}
+}
 function transactionsPage(){
  const allRows=sortedTransactionsByOrder();
  if(currentSite!=='dana')return `<div class="panel transaction-panel"><div class="panelhead"><h3>Live Bidding</h3><button class="primary" onclick="transactionForm()">+ Tambah Transaksi</button></div>${transactionTable(allRows)}</div>`;
  const rows=filterLiveReportTransactions(allRows),f=liveReportFilters;
  return `<div class="panel transaction-panel"><div class="panelhead"><h3>Live Laporan Dana</h3></div>
  <div class="toolbar live-report-toolbar" style="display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:12px 0 16px">
-  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Status Transaksi<select style="min-width:155px" onchange="setLiveReportFilter('status',this.value)"><option value="all" ${f.status==='all'?'selected':''}>Aktif (Semua)</option><option value="unpaid" ${f.status==='unpaid'?'selected':''}>Belum Bayar</option><option value="paid" ${f.status==='paid'?'selected':''}>Sudah Bayar</option><option value="cancelled" ${f.status==='cancelled'?'selected':''}>Dibatalkan</option></select></label>
+  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Status Transaksi<select style="min-width:155px" onchange="setLiveReportFilter('status',this.value)"><option value="all" ${f.status==='all'?'selected':''}>Aktif (Semua)</option><option value="unpaid" ${f.status==='unpaid'?'selected':''}>Belum Bayar</option><option value="paid" ${f.status==='paid'?'selected':''}>Sudah Bayar</option><option value="cancelled" ${f.status==='cancelled'?'selected':''}>Dibatalkan</option><option value="foundation" ${f.status==='foundation'?'selected':''}>Dipakai Yayasan</option></select></label>
   <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Metode Pembayaran<select style="min-width:155px" onchange="setLiveReportFilter('method',this.value)"><option value="all" ${f.method==='all'?'selected':''}>Semua Metode</option><option value="CASH" ${f.method==='CASH'?'selected':''}>CASH</option><option value="QRIS" ${f.method==='QRIS'?'selected':''}>QRIS</option><option value="TRANSFER" ${f.method==='TRANSFER'?'selected':''}>TRANSFER</option></select></label>
   <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Dari Tanggal<input type="date" value="${f.from}" onchange="setLiveReportFilter('from',this.value)" style="min-width:150px"></label>
   <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Sampai Tanggal<input type="date" value="${f.to}" onchange="setLiveReportFilter('to',this.value)" style="min-width:150px"></label>
@@ -2445,7 +2461,7 @@ function choosePdfReportFilters(){
   overlay.innerHTML=`<div style="width:min(440px,100%);background:#fff;border-radius:16px;padding:22px;box-shadow:0 18px 55px rgba(0,0,0,.25);color:#17324a">
    <div style="font-size:19px;font-weight:700;margin-bottom:5px">Filter Laporan PDF</div><div style="font-size:12px;color:#64748b;margin-bottom:18px">Pilih transaksi yang ingin dimasukkan ke laporan.</div>
    <label style="display:block;font-size:13px;font-weight:700;margin:12px 0 6px">Status pembayaran</label>
-   <select id="pdfFilterStatus" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff"><option value="all">Semua status</option><option value="paid">Sudah lunas</option><option value="unpaid">Belum bayar</option><option value="partial">Pembayaran sebagian</option><option value="cancelled">Dibatalkan</option></select>
+   <select id="pdfFilterStatus" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff"><option value="all">Semua status</option><option value="paid">Sudah lunas</option><option value="unpaid">Belum bayar</option><option value="partial">Pembayaran sebagian</option><option value="cancelled">Dibatalkan</option><option value="foundation">Dipakai Yayasan</option></select>
    <label style="display:block;font-size:13px;font-weight:700;margin:12px 0 6px">Metode pembayaran</label>
    <select id="pdfFilterMethod" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff"><option value="all">Semua metode</option><option value="CASH">Cash</option><option value="TRANSFER">Transfer</option><option value="QRIS">QRIS</option></select>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label style="display:block;font-size:13px;font-weight:700;margin:12px 0 6px">Dari tanggal</label><input id="pdfFilterFrom" type="date" style="width:100%;min-width:0;padding:10px;border:1px solid #cbd5e1;border-radius:9px"></div><div><label style="display:block;font-size:13px;font-weight:700;margin:12px 0 6px">Sampai tanggal</label><input id="pdfFilterTo" type="date" style="width:100%;min-width:0;padding:10px;border:1px solid #cbd5e1;border-radius:9px"></div></div>
@@ -2459,8 +2475,8 @@ function choosePdfReportFilters(){
   overlay.addEventListener('click',e=>{if(e.target===overlay)finish(null)});
  });
 }
-function filterPdfTransactions(rows,f){return rows.filter(t=>{const cancelled=!!(t.cancelledAt||t.cancelled===true),st=cancelled?'cancelled':getReportPaymentStatus(t),me=getReportPaymentMethod(t),d=transactionDateForReport(t);if(f.status!=='all'&&st!==f.status)return false;if(f.method!=='all'&&me!==f.method)return false;if(f.from&&(!d||d<f.from))return false;if(f.to&&(!d||d>f.to))return false;return true;});}
-function pdfFilterDescription(f){const st={all:'Semua status',paid:'Sudah lunas',unpaid:'Belum bayar',partial:'Pembayaran sebagian',cancelled:'Dibatalkan'}[f.status];const me={all:'Semua metode',CASH:'Cash',TRANSFER:'Transfer',QRIS:'QRIS'}[f.method];return st+' | '+me+(f.from||f.to?' | Periode: '+(f.from||'Awal')+' s/d '+(f.to||'Sekarang'):'');}
+function filterPdfTransactions(rows,f){return rows.filter(t=>{const cancelled=!!(t.cancelledAt||t.cancelled===true),st=cancelled?'cancelled':(t.foundationUsed?'foundation':getReportPaymentStatus(t)),me=getReportPaymentMethod(t),d=transactionDateForReport(t);if(f.status!=='all'&&st!==f.status)return false;if(f.method!=='all'&&me!==f.method)return false;if(f.from&&(!d||d<f.from))return false;if(f.to&&(!d||d>f.to))return false;return true;});}
+function pdfFilterDescription(f){const st={all:'Semua status',paid:'Sudah lunas',unpaid:'Belum bayar',partial:'Pembayaran sebagian',cancelled:'Dibatalkan',foundation:'Dipakai Yayasan'}[f.status];const me={all:'Semua metode',CASH:'Cash',TRANSFER:'Transfer',QRIS:'QRIS'}[f.method];return st+' | '+me+(f.from||f.to?' | Periode: '+(f.from||'Awal')+' s/d '+(f.to||'Sekarang'):'');}
 
 async function exportPDFDana(){
  if(!isAdmin()){alert('Export PDF laporan keseluruhan hanya tersedia untuk Admin. User hanya dapat export Daftar Harga & Item.');return;}
@@ -2470,7 +2486,7 @@ async function exportPDFDana(){
  const rows=filterPdfTransactions(allRows,filters);
  if(!rows.length){alert('Tidak ada transaksi yang sesuai dengan filter yang dipilih.');return;}
  const money=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
- const activeRows=rows.filter(t=>!t.cancelledAt&&t.cancelled!==true);
+ const activeRows=rows.filter(t=>!t.cancelledAt&&t.cancelled!==true&&!t.foundationUsed);
  const sum=arr=>arr.reduce((n,t)=>n+Number(t.total||0),0);
  const sumPaid=arr=>arr.reduce((n,t)=>n+Number(t.paidAmount??(Number(t.total||0)+Number(t.overpay||0))),0);
  const totalOverpay=activeRows.reduce((n,t)=>n+Number(t.overpay||0),0);
@@ -2511,7 +2527,7 @@ async function exportPDFDana(){
  const metrics=danaTheme?[['TOTAL DANA',grand,'#16836b','#eaf6f1'],['TOTAL CASH',cash,'#15965d','#eefbf3'],['TOTAL TRANSFER',transfer,'#1688bd','#eef7fc'],['TOTAL QRIS',qris,'#8050cf','#f6f1ff'],['BELUM DIBAYAR',unpaidTotal,'#e45c16','#fff5ec']]:[['TOTAL DANA',grand,'#2860d8','#eff4ff'],['TOTAL CASH',cash,'#15965d','#eefbf3'],['TOTAL TRANSFER',transfer,'#1688bd','#eef7fc'],['TOTAL QRIS',qris,'#8050cf','#f6f1ff'],['BELUM DIBAYAR',unpaidTotal,'#e45c16','#fff5ec']];
  const htmlPages=pages.map((page,pageIndex)=>{
    const metricHtml='';
-   const body=page.map((t,i)=>`<tr style="background:${i%2?'#ffffff':'#f2f6fa'}"><td>${escHtml(t.invoice)}</td><td>${escHtml(t.bidNo)}</td><td class="cjk">${escHtml(t.itemName)}</td><td>${escHtml(t.bidder)}</td><td class="num">${money(t.price)}</td><td class="center">${Number(t.qty||1)}</td><td class="num">${money(t.total)}</td><td class="num">${money(t.overpay||0)}</td><td class="status ${(t.cancelledAt||t.cancelled===true)||/BELUM/i.test(String(t.payment||'BELUM BAYAR'))?'unpaid':'paid'}">${escHtml((t.cancelledAt||t.cancelled===true)?'DIBATALKAN':String(t.payment||'BELUM BAYAR').toUpperCase())}</td></tr>`).join('');
+   const body=page.map((t,i)=>`<tr style="background:${i%2?'#ffffff':'#f2f6fa'}"><td>${escHtml(t.invoice)}</td><td>${escHtml(t.bidNo)}</td><td class="cjk">${escHtml(t.itemName)}</td><td>${escHtml(t.bidder)}</td><td class="num">${money(t.price)}</td><td class="center">${Number(t.qty||1)}</td><td class="num">${money(t.total)}</td><td class="num">${money(t.overpay||0)}</td><td class="status ${(t.cancelledAt||t.cancelled===true||t.foundationUsed)||/BELUM/i.test(String(t.payment||'BELUM BAYAR'))?'unpaid':'paid'}">${escHtml((t.cancelledAt||t.cancelled===true)?'DIBATALKAN':(t.foundationUsed?'DIPAKAI YAYASAN':String(t.payment||'BELUM BAYAR').toUpperCase()))}</td></tr>`).join('');
    const totals='';
    return `<section class="reportPage" style="width:1123px;height:794px;box-sizing:border-box;padding:30px 42px 42px;background:#fff;page-break-after:${pageIndex===pages.length-1?'auto':'always'};break-after:${pageIndex===pages.length-1?'auto':'page'};position:relative;overflow:hidden">
     <div style="height:7px;background:${reportAccent};margin-bottom:16px"></div>
@@ -2565,7 +2581,7 @@ async function exportPDFBidding(){
  const rows=filterPdfTransactions(allRows,filters);
  if(!rows.length){alert('Tidak ada transaksi yang sesuai dengan filter yang dipilih.');return;}
  const money=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
- const activeRows=rows.filter(t=>!t.cancelledAt&&t.cancelled!==true);
+ const activeRows=rows.filter(t=>!t.cancelledAt&&t.cancelled!==true&&!t.foundationUsed);
  const sum=arr=>arr.reduce((n,t)=>n+Number(t.total||0),0);
  const sumPaid=arr=>arr.reduce((n,t)=>n+Number(t.paidAmount??(Number(t.total||0)+Number(t.overpay||0))),0);
  const cash=sumPaid(activeRows.filter(t=>String(t.payment||'').toUpperCase()==='CASH'));
@@ -2605,7 +2621,7 @@ async function exportPDFBidding(){
  const metrics=[['TOTAL DANA',grand,danaTheme?'#16836b':'#2860d8',danaTheme?'#eaf6f1':'#eff4ff'],['TOTAL CASH',cash,'#15965d','#eefbf3'],['TOTAL TRANSFER',transfer,'#1688bd','#eef7fc'],['TOTAL QRIS',qris,'#8050cf','#f6f1ff'],['BELUM DIBAYAR',unpaidTotal,'#e45c16','#fff5ec']];
  const htmlPages=pages.map((page,pageIndex)=>{
    const metricHtml='';
-   const body=page.map((t,i)=>`<tr style="background:${i%2?'#ffffff':'#f2f6fa'}"><td>${escHtml(t.invoice)}</td><td>${escHtml(t.bidNo)}</td><td class="cjk">${escHtml(t.itemName)}</td><td>${escHtml(t.bidder)}</td><td class="num">${money(t.price)}</td><td class="center">${Number(t.qty||1)}</td><td class="num">${money(t.total)}</td><td class="num">${money(t.overpay||0)}</td><td class="status ${(t.cancelledAt||t.cancelled===true)||/BELUM/i.test(String(t.payment||'BELUM BAYAR'))?'unpaid':'paid'}">${escHtml((t.cancelledAt||t.cancelled===true)?'DIBATALKAN':String(t.payment||'BELUM BAYAR').toUpperCase())}</td></tr>`).join('');
+   const body=page.map((t,i)=>`<tr style="background:${i%2?'#ffffff':'#f2f6fa'}"><td>${escHtml(t.invoice)}</td><td>${escHtml(t.bidNo)}</td><td class="cjk">${escHtml(t.itemName)}</td><td>${escHtml(t.bidder)}</td><td class="num">${money(t.price)}</td><td class="center">${Number(t.qty||1)}</td><td class="num">${money(t.total)}</td><td class="num">${money(t.overpay||0)}</td><td class="status ${(t.cancelledAt||t.cancelled===true||t.foundationUsed)||/BELUM/i.test(String(t.payment||'BELUM BAYAR'))?'unpaid':'paid'}">${escHtml((t.cancelledAt||t.cancelled===true)?'DIBATALKAN':(t.foundationUsed?'DIPAKAI YAYASAN':String(t.payment||'BELUM BAYAR').toUpperCase()))}</td></tr>`).join('');
    const totals='';
    return `<section class="reportPage" style="width:1123px;height:794px;box-sizing:border-box;padding:30px 42px 42px;background:#fff;page-break-after:${pageIndex===pages.length-1?'auto':'always'};break-after:${pageIndex===pages.length-1?'auto':'page'};position:relative;overflow:hidden">
     <div style="height:7px;background:${reportAccent};margin-bottom:16px"></div>
@@ -2804,11 +2820,11 @@ async function exportDanaExcelPreservingTemplate(){
     setCell(liveDoc,'F'+r,t?qty:'');
     setCell(liveDoc,'G'+r,t?Number(t.total??(nominal*qty)):'');
     setCell(liveDoc,'H'+r,t?Number(t.overpay||0):'');
-    setCell(liveDoc,'I'+r,t?.payment??'');
+    setCell(liveDoc,'I'+r,t?(t.cancelledAt||t.cancelled===true?'DIBATALKAN':(t.foundationUsed?'DIPAKAI YAYASAN':(t.payment||''))):'');
   }
   // Rekap LIVE LAPORAN DANA: gunakan kategori pembayaran yang sama dengan website.
   // CASH menggantikan label lama PAID; QRIS memiliki baris perhitungan tersendiri.
-  setFormulaCell(liveDoc,'J2','SUM(G2:G501)',total());
+  setFormulaCell(liveDoc,'J2','SUMIFS(G2:G501,I2:I501,"<>DIPAKAI YAYASAN",I2:I501,"<>DIBATALKAN")',total());
   setCell(liveDoc,'J3','TOTAL CASH');
   setFormulaCell(liveDoc,'J4','SUMIF(I2:I501,"CASH",G2:G501)+SUMIF(I2:I501,"CASH",H2:H501)',paid('CASH'));
   setCell(liveDoc,'J5','TOTAL TRANSFER');
@@ -2825,7 +2841,7 @@ async function exportDanaExcelPreservingTemplate(){
   const detailDoc=await getSheet('RINCIAN');
   // Perbaiki ringkasan RINCIAN: total pembayaran wajib mencakup kolom H (Lebih Bayar).
   // Grand total dan belum dibayar tetap memakai nilai barang di kolom G saja.
-  setFormulaCell(detailDoc,'A2',"SUM('LIVE LAPORAN DANA'!G2:G501)",total());
+  setFormulaCell(detailDoc,'A2',"SUMIFS('LIVE LAPORAN DANA'!G2:G501,'LIVE LAPORAN DANA'!I2:I501,\"<>DIPAKAI YAYASAN\",'LIVE LAPORAN DANA'!I2:I501,\"<>DIBATALKAN\")",total());
   setFormulaCell(detailDoc,'C2',"SUMIF('LIVE LAPORAN DANA'!I2:I501,\"CASH\",'LIVE LAPORAN DANA'!G2:G501)+SUMIF('LIVE LAPORAN DANA'!I2:I501,\"CASH\",'LIVE LAPORAN DANA'!H2:H501)",paid('CASH'));
   setFormulaCell(detailDoc,'E2',"SUMIF('LIVE LAPORAN DANA'!I2:I501,\"TRANSFER\",'LIVE LAPORAN DANA'!G2:G501)+SUMIF('LIVE LAPORAN DANA'!I2:I501,\"TRANSFER\",'LIVE LAPORAN DANA'!H2:H501)",paid('TRANSFER'));
   setFormulaCell(detailDoc,'G2',"SUMIF('LIVE LAPORAN DANA'!I2:I501,\"QRIS\",'LIVE LAPORAN DANA'!G2:G501)+SUMIF('LIVE LAPORAN DANA'!I2:I501,\"QRIS\",'LIVE LAPORAN DANA'!H2:H501)",paid('QRIS'));
@@ -3469,9 +3485,9 @@ async function backToPortal(){
  document.getElementById('sitePortal').style.display='grid';
 }
 function logout(){vdsStopRealtime();currentUser='';currentRole='';currentProfile=null;vdsAccessToken='';vdsRefreshToken='';vdsTokenExpiresAt=0;sessionStorage.removeItem('vds_access_token');localStorage.removeItem('vds_access_token');localStorage.removeItem('vds_refresh_token');localStorage.removeItem('vds_token_expires_at');localStorage.removeItem('vds_remembered_session');try{localStorage.removeItem('biddingViharaPortalSession')}catch(e){}document.getElementById('app').style.display='none';document.getElementById('sitePortal').style.display='none';document.getElementById('login').style.display='grid';document.getElementById('loginPass').value='';document.getElementById('loginError').style.display='none';}
-function total(){return state.transactions.filter(t=>!t.cancelledAt&&t.cancelled!==true).reduce((s,t)=>s+Number(t.total||0),0)}
-function paid(method){return state.transactions.filter(t=>!t.cancelledAt&&t.cancelled!==true&&t.payment===method).reduce((s,t)=>s+Number(t.paidAmount??(Number(t.total||0)+Number(t.overpay||0))),0)}
-function unpaid(){return state.transactions.filter(t=>!t.cancelledAt&&t.cancelled!==true&&!t.payment).reduce((s,t)=>s+Number(t.total||0),0)}
+function total(){return state.transactions.filter(t=>!t.cancelledAt&&t.cancelled!==true&&!t.foundationUsed).reduce((s,t)=>s+Number(t.total||0),0)}
+function paid(method){return state.transactions.filter(t=>!t.cancelledAt&&t.cancelled!==true&&!t.foundationUsed&&t.payment===method).reduce((s,t)=>s+Number(t.paidAmount??(Number(t.total||0)+Number(t.overpay||0))),0)}
+function unpaid(){return state.transactions.filter(t=>!t.cancelledAt&&t.cancelled!==true&&!t.foundationUsed&&!t.payment).reduce((s,t)=>s+Number(t.total||0),0)}
 function cleanupPage(){
  if(!isAdmin())return '<div class="panel">Akses ditolak.</div>';
  return `<div class="panel">
