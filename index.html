@@ -2494,7 +2494,7 @@ async function exportPDFDana(){
  const transfer=sumPaid(activeRows.filter(t=>String(t.payment||'').toUpperCase()==='TRANSFER'));
  const qris=sumPaid(activeRows.filter(t=>String(t.payment||'').toUpperCase()==='QRIS'));
  const unpaidTotal=sum(activeRows.filter(t=>!t.payment||/BELUM/i.test(String(t.payment))));
- const grand=sum(activeRows);
+ const grand=cash+transfer+qris+unpaidTotal;
  const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pages=[];
  // Pagination adaptif: nama barang/donatur/bidder yang panjang memerlukan lebih banyak tinggi baris.
@@ -2588,7 +2588,7 @@ async function exportPDFBidding(){
  const transfer=sumPaid(activeRows.filter(t=>String(t.payment||'').toUpperCase()==='TRANSFER'));
  const qris=sumPaid(activeRows.filter(t=>String(t.payment||'').toUpperCase()==='QRIS'));
  const unpaidTotal=sum(activeRows.filter(t=>!t.payment||/BELUM/i.test(String(t.payment))));
- const grand=sum(activeRows);
+ const grand=cash+transfer+qris+unpaidTotal;
  const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pages=[];
  // Pagination adaptif: nama barang/donatur/bidder yang panjang memerlukan lebih banyak tinggi baris.
@@ -2824,7 +2824,7 @@ async function exportDanaExcelPreservingTemplate(){
   }
   // Rekap LIVE LAPORAN DANA: gunakan kategori pembayaran yang sama dengan website.
   // CASH menggantikan label lama PAID; QRIS memiliki baris perhitungan tersendiri.
-  setFormulaCell(liveDoc,'J2','SUMIFS(G2:G501,I2:I501,"<>DIPAKAI YAYASAN",I2:I501,"<>DIBATALKAN")',total());
+  setFormulaCell(liveDoc,'J2','SUMIFS(G2:G501,I2:I501,"<>DIPAKAI YAYASAN",I2:I501,"<>DIBATALKAN")+SUMIFS(H2:H501,I2:I501,"CASH")+SUMIFS(H2:H501,I2:I501,"TRANSFER")+SUMIFS(H2:H501,I2:I501,"QRIS")',total());
   setCell(liveDoc,'J3','TOTAL CASH');
   setFormulaCell(liveDoc,'J4','SUMIF(I2:I501,"CASH",G2:G501)+SUMIF(I2:I501,"CASH",H2:H501)',paid('CASH'));
   setCell(liveDoc,'J5','TOTAL TRANSFER');
@@ -2907,7 +2907,7 @@ async function exportExcel(){if(!isAdmin()){alert('Export Excel keseluruhan hany
         setStyledCell(live,'D'+row,t.bidder??'');
         setStyledCell(live,'F'+row,t.qty==null?'':Number(t.qty||0));
         setStyledCell(live,'H'+row,t.overpay==null?'':Number(t.overpay||0));
-        setStyledCell(live,'I'+row,t.payment??'');
+        setStyledCell(live,'I'+row,(t.cancelledAt||t.cancelled===true)?'DIBATALKAN':(t.foundationUsed?'DIPAKAI YAYASAN':(t.payment??'')));
       }
       // Pertahankan formula nomor nota, nama barang, harga, total dan grand total
       // dari template asli; Excel menghitung ulang formula saat file dibuka.
@@ -2954,13 +2954,13 @@ async function exportExcel(){if(!isAdmin()){alert('Export Excel keseluruhan hany
       setStyledCell(live,'D'+row,t.bidder??'');
       setStyledCell(live,'F'+row,t.qty==null?'':Number(t.qty||0));
       setStyledCell(live,'H'+row,t.overpay==null?'':Number(t.overpay||0));
-      setStyledCell(live,'I'+row,t.payment??'');
+      setStyledCell(live,'I'+row,(t.cancelledAt||t.cancelled===true)?'DIBATALKAN':(t.foundationUsed?'DIPAKAI YAYASAN':(t.payment??'')));
     }
     const sumCash=paid('CASH');
     const sumTransfer=paid('TRANSFER');
     const sumQris=paid('QRIS');
     const sumUnpaid=unpaid();
-    setFormulaKeepStyle(live,'J2','SUM(G:G)',total());
+    setFormulaKeepStyle(live,'J2','SUMIFS(G:G,I:I,"<>DIPAKAI YAYASAN",I:I,"<>DIBATALKAN")+SUMIF(I:I,"CASH",H:H)+SUMIF(I:I,"TRANSFER",H:H)+SUMIF(I:I,"QRIS",H:H)',total());
     setStyledCell(live,'J3','TOTAL CASH');
     setFormulaKeepStyle(live,'J4','SUMIF(I:I,"CASH",G:G)+SUMIF(I:I,"CASH",H:H)',sumCash);
     setStyledCell(live,'J5','TOTAL TRANSFER');
@@ -3485,7 +3485,7 @@ async function backToPortal(){
  document.getElementById('sitePortal').style.display='grid';
 }
 function logout(){vdsStopRealtime();currentUser='';currentRole='';currentProfile=null;vdsAccessToken='';vdsRefreshToken='';vdsTokenExpiresAt=0;sessionStorage.removeItem('vds_access_token');localStorage.removeItem('vds_access_token');localStorage.removeItem('vds_refresh_token');localStorage.removeItem('vds_token_expires_at');localStorage.removeItem('vds_remembered_session');try{localStorage.removeItem('biddingViharaPortalSession')}catch(e){}document.getElementById('app').style.display='none';document.getElementById('sitePortal').style.display='none';document.getElementById('login').style.display='grid';document.getElementById('loginPass').value='';document.getElementById('loginError').style.display='none';}
-function total(){return state.transactions.filter(t=>!t.cancelledAt&&t.cancelled!==true&&!t.foundationUsed).reduce((s,t)=>s+Number(t.total||0),0)}
+function total(){return state.transactions.filter(t=>!t.cancelledAt&&t.cancelled!==true&&!t.foundationUsed).reduce((s,t)=>s+(!t.payment||/BELUM/i.test(String(t.payment))?Number(t.total||0):Number(t.paidAmount??(Number(t.total||0)+Number(t.overpay||0)))),0)}
 function paid(method){return state.transactions.filter(t=>!t.cancelledAt&&t.cancelled!==true&&!t.foundationUsed&&t.payment===method).reduce((s,t)=>s+Number(t.paidAmount??(Number(t.total||0)+Number(t.overpay||0))),0)}
 function unpaid(){return state.transactions.filter(t=>!t.cancelledAt&&t.cancelled!==true&&!t.foundationUsed&&!t.payment).reduce((s,t)=>s+Number(t.total||0),0)}
 function cleanupPage(){
