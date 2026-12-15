@@ -2839,9 +2839,9 @@ async function exportDanaExcelPreservingTemplate(){
   // Sheet RINCIAN sudah memakai tata letak dashboard website dan formula otomatis.
   // Hanya nilai kas fisik yang diisi manual; selisih cash dan rekening dihitung oleh rumus.
   const detailDoc=await getSheet('RINCIAN');
-  // Perbaiki ringkasan RINCIAN: total pembayaran wajib mencakup kolom H (Lebih Bayar).
-  // Grand total dan belum dibayar tetap memakai nilai barang di kolom G saja.
-  setFormulaCell(detailDoc,'A2',"SUMIFS('LIVE LAPORAN DANA'!G2:G501,'LIVE LAPORAN DANA'!I2:I501,\"<>DIPAKAI YAYASAN\",'LIVE LAPORAN DANA'!I2:I501,\"<>DIBATALKAN\")",total());
+  // Grand Total RINCIAN harus sama dengan Cash + Transfer + QRIS + Belum Bayar.
+  // Tambahkan kolom H (Lebih Bayar) pada metode pembayaran yang menerima uang.
+  setFormulaCell(detailDoc,'A2',"SUMIFS('LIVE LAPORAN DANA'!G2:G501,'LIVE LAPORAN DANA'!I2:I501,\"<>DIPAKAI YAYASAN\",'LIVE LAPORAN DANA'!I2:I501,\"<>DIBATALKAN\")+SUMIFS('LIVE LAPORAN DANA'!H2:H501,'LIVE LAPORAN DANA'!I2:I501,\"CASH\")+SUMIFS('LIVE LAPORAN DANA'!H2:H501,'LIVE LAPORAN DANA'!I2:I501,\"TRANSFER\")+SUMIFS('LIVE LAPORAN DANA'!H2:H501,'LIVE LAPORAN DANA'!I2:I501,\"QRIS\)",paid('CASH')+paid('TRANSFER')+paid('QRIS')+unpaid());
   setFormulaCell(detailDoc,'C2',"SUMIF('LIVE LAPORAN DANA'!I2:I501,\"CASH\",'LIVE LAPORAN DANA'!G2:G501)+SUMIF('LIVE LAPORAN DANA'!I2:I501,\"CASH\",'LIVE LAPORAN DANA'!H2:H501)",paid('CASH'));
   setFormulaCell(detailDoc,'E2',"SUMIF('LIVE LAPORAN DANA'!I2:I501,\"TRANSFER\",'LIVE LAPORAN DANA'!G2:G501)+SUMIF('LIVE LAPORAN DANA'!I2:I501,\"TRANSFER\",'LIVE LAPORAN DANA'!H2:H501)",paid('TRANSFER'));
   setFormulaCell(detailDoc,'G2',"SUMIF('LIVE LAPORAN DANA'!I2:I501,\"QRIS\",'LIVE LAPORAN DANA'!G2:G501)+SUMIF('LIVE LAPORAN DANA'!I2:I501,\"QRIS\",'LIVE LAPORAN DANA'!H2:H501)",paid('QRIS'));
