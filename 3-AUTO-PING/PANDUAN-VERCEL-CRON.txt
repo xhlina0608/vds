@@ -1,0 +1,45 @@
+VDS - AUTO PING SUPABASE (POLA SAMA DENGAN SEPTINO.ID & BENDAHARAKU)
+=====================================================================
+
+CARA KERJA
+----------
+Vercel Cron memanggil GET /api/keepalive. Endpoint memeriksa CRON_SECRET,
+lalu menjalankan query baca-saja ke tabel public.app_state di Supabase.
+Tidak ada data aplikasi yang diubah. Tidak memakai GitHub Actions atau RPC SQL.
+
+JADWAL
+------
+Setiap hari pukul 09.00 WIB (02.00 UTC), sama dengan pola cron septino.id.
+Vercel Cron menggunakan waktu UTC pada schedule.
+
+PENGATURAN VERCEL
+-----------------
+Di Vercel > Project VDS > Settings > Environment Variables, atur untuk Production:
+
+SUPABASE_URL                = URL project Supabase VDS
+SUPABASE_SERVICE_ROLE_KEY   = service_role key project Supabase VDS
+CRON_SECRET                 = secret acak panjang untuk melindungi endpoint
+
+Gunakan nilai CRON_SECRET yang sama untuk environment Production. Vercel Cron
+akan mengirim Authorization: Bearer <CRON_SECRET> secara otomatis.
+JANGAN menaruh service_role key di file, GitHub, atau kode browser.
+
+LANGKAH DEPLOY
+--------------
+1. Commit/upload isi folder vds-main ke repository VDS yang terhubung ke Vercel.
+2. Pastikan tiga Environment Variables di atas sudah diisi pada project VDS.
+3. Deploy ulang ke Production.
+4. Buka Vercel > Project VDS > Settings > Cron Jobs (atau Observability > Schedules).
+   Pastikan /api/keepalive terdaftar.
+5. Periksa Function Logs setelah jadwal berjalan. Respons sukses adalah HTTP 200
+   dengan JSON {"ok":true,...}.
+
+CATATAN
+-------
+- Endpoint hanya menerima GET; akses POST akan mendapat 405.
+- Tanpa CRON_SECRET yang cocok, endpoint mengembalikan 401.
+- Query Supabase memakai service role hanya di server Vercel dan hanya membaca
+  satu baris app_state; tidak mengubah data.
+- Setelah konfigurasi Environment Variables diubah, lakukan redeploy.
+- Aktivitas terjadwal ini membantu mengurangi risiko auto-pause, tetapi tidak
+  menjamin mutlak bahwa Supabase Free tidak akan pause karena kebijakan platform.
