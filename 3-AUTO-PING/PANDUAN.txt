@@ -1,0 +1,64 @@
+VDS — VERCEL SCHEDULES / SUPABASE KEEP-ALIVE
+================================================
+
+Tujuan
+------
+Vercel menjalankan endpoint VDS dua kali sehari. Endpoint memanggil RPC Supabase
+untuk melakukan query ringan pada tabel public.app_state. Tidak mengubah data.
+
+JADWAL
+------
+Setiap hari pukul 08.00 dan 20.00 WIB (Asia/Jakarta).
+Pada paket Hobby, waktu eksekusi dapat bergeser dalam jendela jitter Vercel
+(sekitar 15 menit). Dua kali sehari = sekitar 60 eksekusi per bulan.
+
+LANGKAH PEMASANGAN
+------------------
+1. Ekstrak ZIP ini. Upload/commit seluruh isi folder vds-main ke repository
+   GitHub yang terhubung ke project Vercel (jangan hanya upload folder api).
+
+2. Di Supabase Dashboard > SQL Editor, buka file:
+   3-AUTO-PING/vds_keepalive.sql
+   Jalankan sekali. Fungsi ini hanya membaca jumlah baris app_state.
+
+3. Di Vercel Dashboard > Project VDS > Settings > Environment Variables,
+   tambahkan untuk Production:
+
+   SUPABASE_URL       = URL project Supabase, contoh https://xxxxx.supabase.co
+   SUPABASE_ANON_KEY  = publishable/anon key Supabase (BUKAN service_role)
+   CRON_SECRET       = string rahasia acak panjang (minimal 32 karakter)
+
+   Isi nilai CRON_SECRET yang sama persis dengan secret yang dipakai Vercel
+   untuk mengotorisasi pemanggilan schedule. Jangan taruh secret di GitHub.
+   Jangan pernah memasukkan SUPABASE_SERVICE_ROLE_KEY ke endpoint ini.
+
+4. Deploy ulang project Vercel ke Production setelah commit dan pengaturan env.
+   Jadwal didefinisikan di vercel.json dan akan didaftarkan saat deployment.
+
+5. Buka Vercel Dashboard > project > Observability > Schedules. Pastikan
+   vds-supabase-keepalive aktif dan periksa riwayat eksekusinya.
+   Jika opsi Run/Run now tersedia, jalankan sekali untuk pengujian.
+
+6. Hasil berhasil: endpoint mengembalikan JSON dengan "ok": true.
+   Jika gagal, periksa detail respons/log Function dan pastikan SQL sudah
+   dijalankan serta Environment Variables Production sudah benar.
+
+FILE YANG DITAMBAHKAN
+---------------------
+vercel.json                 Konfigurasi Vercel Schedules (Asia/Jakarta)
+api/keepalive.js            Endpoint serverless yang aman dengan CRON_SECRET
+3-AUTO-PING/vds_keepalive.sql   Fungsi RPC read-only untuk Supabase
+3-AUTO-PING/PANDUAN.txt     Panduan pemasangan
+
+CATATAN PENTING
+---------------
+- Ini Vercel Schedules (generasi baru pengganti Cron Jobs lama), bukan GitHub
+  Actions dan bukan Supabase pg_cron.
+- Schedules/endpoint belum aktif hanya dengan membuat ZIP. Harus di-commit,
+  deploy ke Production, dan diisi Environment Variables.
+- Vercel Hobby menyertakan kuota 5.000 schedule runs per bulan; dua kali sehari
+  hanya sekitar 60 run per bulan. Penggunaan Function juga dihitung.
+- Aktivitas ini ditujukan untuk mengurangi risiko auto-pause Supabase, tetapi
+  tidak ada jaminan mutlak Supabase tidak akan pause karena aturan platform
+  dapat berubah.
+- Jangan hapus atau mengubah fungsi vds-api yang sudah dipakai tiga website.
